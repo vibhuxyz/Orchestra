@@ -101,5 +101,6 @@ export interface PoolContext {
   readonly budget: BudgetManager | undefined;
   readonly priorityOf: ((taskId: string) => number) | undefined;
   readonly controls: PoolControls | undefined;
+  readonly inSharedFolder: Set<string>;
   readonly retryIndex?: number;
 }

@@ -60,7 +60,7 @@ async function install(task: TaskContract, worktree: Worktree, ctx: PoolContext)
 
 function teammatesOf(task: TaskContract, ctx: PoolContext): TaskContract["sharedWith"] {
   return ctx.coordinator.tasks()
-    .filter((other) => other.id !== task.id)
+    .filter((other) => other.id !== task.id && ctx.inSharedFolder.has(other.id))
     .map((other) => ({ id: other.id, allowedPaths: [...(other.allowedPaths ?? [])] }))
     .sort((a, b) => a.id.localeCompare(b.id));
 }
@@ -69,11 +69,16 @@ async function work(task: TaskContract, cwd: string, ctx: PoolContext): Promise<
   const started = Date.now();
   const isShared = cwd === ctx.repoRoot;
   const running: TaskContract = { ...task, cwd, ...(isShared ? { sharedWith: teammatesOf(task, ctx) } : {}) };
-  const outcome = await ctx
-    .runWorker({ task: running, ledger: ctx.ledger, signal: ctx.signal, coordination: ctx.coordinator.channelFor(task.id) })
-    .catch((error: unknown): WorkerOutcome => ({ status: "failed", error: `worker crashed: ${errorText(error)}` }));
-  const settled: WorkerOutcome = ctx.signal.aborted ? { status: "cancelled", error: "run cancelled" } : outcome;
-  return { ms: Date.now() - started, outcome: settled };
+  if (isShared) ctx.inSharedFolder.add(task.id);
+  try {
+    const outcome = await ctx
+      .runWorker({ task: running, ledger: ctx.ledger, signal: ctx.signal, coordination: ctx.coordinator.channelFor(task.id) })
+      .catch((error: unknown): WorkerOutcome => ({ status: "failed", error: `worker crashed: ${errorText(error)}` }));
+    const settled: WorkerOutcome = ctx.signal.aborted ? { status: "cancelled", error: "run cancelled" } : outcome;
+    return { ms: Date.now() - started, outcome: settled };
+  } finally {
+    ctx.inSharedFolder.delete(task.id);
+  }
 }
 
 function isInScope(task: TaskContract, path: string): boolean {

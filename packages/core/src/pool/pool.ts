@@ -208,6 +208,7 @@ export async function runPool(options: PoolOptions): Promise<PoolReport> {
     budget: options.budget,
     priorityOf: options.priorityOf,
     controls: options.controls,
+    inSharedFolder: new Set(),
   };
   const capacityOf = () => Math.max(1, Math.floor(options.controls?.concurrency ?? options.concurrency));
   const states = new Map<string, ScheduledState>();

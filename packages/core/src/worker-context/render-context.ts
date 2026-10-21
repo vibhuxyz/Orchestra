@@ -50,6 +50,8 @@ export function selectSkills(input: SkillSelectionInput): SkillPick {
   }, input.requested ?? []);
 }
 
+const PRODUCER_COPY_NOTE = "Those workers may have worked in their own copy of the repository, where their file edits stay until Weave merges the team's work. Rely on what they published, not on finding their edits on disk.";
+
 function dependencyLines(task: ContextSources["task"]): readonly string[] {
   const dependencies = task.dependencies ?? [];
   if (dependencies.length === 0) return [];
@@ -57,9 +59,10 @@ function dependencyLines(task: ContextSources["task"]): readonly string[] {
   const whole = dependencies.filter((dependency) => dependency.requiredOutputs.length === 0);
   return [
     ...(needed.length > 0
-      ? [`${needed.map((dependency) => `${dependency.requiredOutputs.join(", ")} from ${dependency.task}`).join("; ")} is already published. Use it. Do not invent a second copy.`]
+      ? [`${needed.map((dependency) => `${dependency.requiredOutputs.join(", ")} from ${dependency.task}`).join("; ")} is already published: what was shared is in the weave-inbox. Use it. Do not invent a second copy.`]
       : []),
-    ...(whole.length > 0 ? [`${whole.map((dependency) => dependency.task).join(", ")} finished before you started, so their work is already in your copy.`] : []),
+    ...(whole.length > 0 ? [`${whole.map((dependency) => dependency.task).join(", ")} finished before you started.`] : []),
+    PRODUCER_COPY_NOTE,
   ];
 }
 
