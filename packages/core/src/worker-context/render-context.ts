@@ -1,20 +1,11 @@
 import { frameworksOf, layerOf, renderProjectContext, type ProjectAnswer } from "../context/index.ts";
 import { briefOf } from "../handoff/index.ts";
+import { keepHeadAndTail, type CutText } from "../shared/index.ts";
 import { pickSkills, renderSkills, type SkillPick } from "../skills/index.ts";
 import { TASK_NOTES_INSTRUCTION } from "../state/index.ts";
-import { MAX_LISTED_TEAMMATES, MAX_TASK_BYTES, MAX_WORKER_CONTEXT_BYTES, SECTION_BUDGETS } from "./constants.ts";
-import type { ContextSection, ContextSectionName, ContextSources, WorkerContext, WorkerTask } from "./types.ts";
-
-interface Rendered {
-  readonly name: ContextSectionName;
-  readonly text: string;
-  readonly isCut: boolean;
-}
-
-function capBytes(text: string, maxBytes: number): { readonly text: string; readonly isCut: boolean } {
-  if (Buffer.byteLength(text, "utf8") <= maxBytes) return { text, isCut: false };
-  return { text: `${Buffer.from(text, "utf8").subarray(0, maxBytes).toString("utf8")}\n…(cut)`, isCut: true };
-}
+import { MAX_LISTED_TEAMMATES, MAX_TASK_BYTES, MAX_WORKER_CONTEXT_BYTES, SECTION_BUDGETS, SECTION_SEPARATOR } from "./constants.ts";
+import { fitSections } from "./fit-sections.ts";
+import type { ContextSection, ContextSources, PromptCut, RenderedSection, WorkerContext, WorkerTask } from "./types.ts";
 
 function escaped(text: string, tag: string): string {
   return text.replaceAll(`</${tag}>`, `<\\/${tag}>`);
@@ -98,9 +89,8 @@ function teamLine(task: WorkerTask): string {
   return `You are worker ${task.id} on this run's team, and you share this folder with the other workers running at the same time: ${listed.join("; ")}${more}. Their edits appear on disk and in git status while you work; that is expected. Leave their files alone: do not edit, revert, commit or investigate them.`;
 }
 
-function taskSection(sources: ContextSources): Rendered {
+function taskSection(sources: ContextSources, goal: CutText): RenderedSection {
   const { task } = sources;
-  const goal = capBytes(task.goal, MAX_TASK_BYTES);
   const lines = [
     "<task>",
     teamLine(task),
@@ -114,7 +104,25 @@ function taskSection(sources: ContextSources): Rendered {
     TASK_NOTES_INSTRUCTION,
     "</task>",
   ];
-  return { name: "task", text: lines.join("\n"), isCut: goal.isCut };
+  return { name: "task", text: lines.join("\n"), isCut: goal.cutBytes > 0 };
+}
+
+function stateSection(sources: ContextSources): RenderedSection {
+  if (!sources.state) return { name: "state", text: "", isCut: false };
+  const brief = escaped(briefOf(sources.state, SECTION_BUDGETS.state - 200, sources.engineId), "task-state");
+  const cut = keepHeadAndTail(`<task-state>\nRecorded by Weave for this task so far. The files on disk are authoritative.\n\n${brief}\n</task-state>`, SECTION_BUDGETS.state);
+  return { name: "state", text: cut.text, isCut: cut.cutBytes > 0 };
+}
+
+function goalCuts(goal: string, cut: CutText): readonly PromptCut[] {
+  if (cut.cutBytes === 0) return [];
+  const bytes = Buffer.byteLength(goal, "utf8");
+  return [{ section: "task", bytes, keptBytes: bytes - cut.cutBytes }];
+}
+
+function reportOf(section: RenderedSection, kept: RenderedSection | undefined): ContextSection {
+  if (!kept) return { name: section.name, bytes: 0, isCut: true, isDropped: true };
+  return { name: kept.name, bytes: Buffer.byteLength(kept.text, "utf8"), isCut: kept.isCut, isDropped: false };
 }
 
 export function renderWorkerContext(sources: ContextSources): WorkerContext {
@@ -123,18 +131,21 @@ export function renderWorkerContext(sources: ContextSources): WorkerContext {
   const code = wrapEntries("code-excerpts", sources.snippets.map((snippet) => `### ${snippet.path}:${snippet.startLine} (${snippet.symbol})\n\`\`\`\n${snippet.text}\n\`\`\``), SECTION_BUDGETS.code);
   const rules = wrapEntries("project-rules", sources.rules.map((rule) => `## ${rule.name} (${rule.sourcePath})\n${rule.body}`), SECTION_BUDGETS.rules);
   const project = renderProjectContext(answer, SECTION_BUDGETS.project - 200);
-  const state = sources.state ? capBytes(`<task-state>\nRecorded by Weave for this task so far. The files on disk are authoritative.\n\n${escaped(briefOf(sources.state, SECTION_BUDGETS.state - 200, sources.engineId), "task-state")}\n</task-state>`, SECTION_BUDGETS.state) : { text: "", isCut: false };
   const skillsText = renderSkills(skills, SECTION_BUDGETS.skills);
-  const candidates: readonly Rendered[] = [
+  const goal = keepHeadAndTail(sources.task.goal, MAX_TASK_BYTES);
+  const candidates: readonly RenderedSection[] = [
     { name: "project", text: project, isCut: project.includes("more lines cut") },
     { name: "code", ...code },
     { name: "rules", ...rules },
     { name: "skills", text: skillsText, isCut: skillsText.includes("more skills left out") },
-    { name: "state", ...state },
-    taskSection(sources),
+    stateSection(sources),
+    taskSection(sources, goal),
   ];
   const sections = candidates.filter((section) => section.text.length > 0);
-  const prompt = capBytes(sections.map((section) => section.text).join("\n\n"), MAX_WORKER_CONTEXT_BYTES).text;
-  const report: readonly ContextSection[] = sections.map((section) => ({ name: section.name, bytes: Buffer.byteLength(section.text, "utf8"), isCut: section.isCut }));
-  return { prompt, contextVersion: sources.model.revision, skills: skills.map((resolved) => resolved.skill.id), unknownSkills, sections: report };
+  const fitted = fitSections(sections, MAX_WORKER_CONTEXT_BYTES);
+  const prompt = fitted.kept.map((section) => section.text).join(SECTION_SEPARATOR);
+  const keptByName = new Map(fitted.kept.map((section) => [section.name, section]));
+  const report: readonly ContextSection[] = sections.map((section) => reportOf(section, keptByName.get(section.name)));
+  const cuts = [...goalCuts(sources.task.goal, goal), ...fitted.cuts];
+  return { prompt, contextVersion: sources.model.revision, skills: skills.map((resolved) => resolved.skill.id), unknownSkills, sections: report, cuts };
 }

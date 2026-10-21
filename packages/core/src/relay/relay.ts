@@ -50,6 +50,7 @@ async function promptFor(options: RelayOptions, attempt: AttemptContext): Promis
   if (state === null && context.unknownSkills.length > 0) {
     options.ledger.append("error", { where: "worker-context.skills", message: `Task ${task.id} asked for unknown skills: ${context.unknownSkills.join(", ")}` });
   }
+  for (const cut of context.cuts) options.ledger.append("prompt.cut", { taskId: task.id, ...cut });
   return context.prompt;
 }
 

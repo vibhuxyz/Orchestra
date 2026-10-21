@@ -38,10 +38,23 @@ export interface ContextSources {
 
 export type ContextSectionName = "task" | "project" | "code" | "rules" | "skills" | "state";
 
+export interface RenderedSection {
+  readonly name: ContextSectionName;
+  readonly text: string;
+  readonly isCut: boolean;
+}
+
 export interface ContextSection {
   readonly name: ContextSectionName;
   readonly bytes: number;
   readonly isCut: boolean;
+  readonly isDropped: boolean;
+}
+
+export interface PromptCut {
+  readonly section: ContextSectionName;
+  readonly bytes: number;
+  readonly keptBytes: number;
 }
 
 export interface WorkerContext {
@@ -50,4 +63,5 @@ export interface WorkerContext {
   readonly skills: readonly string[];
   readonly unknownSkills: readonly string[];
   readonly sections: readonly ContextSection[];
+  readonly cuts: readonly PromptCut[];
 }

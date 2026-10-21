@@ -138,6 +138,7 @@ export type WeaveEvent =
   | (BaseEvent & { type: "file.read"; path: string })
   | (BaseEvent & { type: "file.written"; path: string; bytes: number })
   | (BaseEvent & { type: "error"; message: string; where: string })
+  | (BaseEvent & { type: "prompt.cut"; taskId: string; section: string; bytes: number; keptBytes: number })
   | (BaseEvent & {
       type: "attempt.started";
       taskId: string;

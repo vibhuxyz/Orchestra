@@ -6,7 +6,9 @@ export const SECTION_BUDGETS = {
   skills: 4_000,
   state: 3_500,
 } as const;
-export const MAX_TASK_BYTES = 1_500;
+export const SECTION_SEPARATOR = "\n\n";
+export const SECTION_KEEP_ORDER =["task", "state", "rules", "project", "skills", "code"] as const;
+export const MAX_TASK_BYTES = 8_192;
 export const MAX_LISTED_TEAMMATES = 6;
 export const MAX_SNIPPETS = 6;
 export const MAX_SNIPPET_LINES = 40;

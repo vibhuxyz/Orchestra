@@ -1,6 +1,6 @@
 import type { Decision, Failure, RecentMessage, TaskState, VerificationResult } from "@weave/protocol";
 import { rungStrength } from "@weave/protocol";
-import { capBytes } from "../shared/index.ts";
+import { keepHeadAndTail } from "../shared/index.ts";
 
 const MAX_GOAL_BYTES = 800;
 const MAX_LISTED = 8;
@@ -60,7 +60,7 @@ function renderBrief(state: TaskState, shown: ShownParts): string {
   const unfinished = state.inFlight.map((tool) => `${tool.locations[0] ?? tool.title}   an edit was in progress when the previous worker stopped. Read it before editing.`);
   const doing = state.currentStep ?? `(last completed: ${completed.at(-1) ?? "nothing yet"})`;
   return [
-    section("TASK", capBytes(state.goal, MAX_GOAL_BYTES)),
+    section("TASK", keepHeadAndTail(state.goal, MAX_GOAL_BYTES).text),
     section("WORKSPACE", renderWorkspace(state)),
     section("CHANGED", renderChanged(state.changedFiles)),
     ...renderRecent(recent),

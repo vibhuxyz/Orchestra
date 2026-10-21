@@ -1,5 +1,6 @@
 export { createPlan } from "./planner.ts";
 export { parsePlan } from "./parse-plan.ts";
+export { requestCut } from "./prompt.ts";
 export { graphIssues, validateGraph } from "./graph.ts";
 export { describedPlanIssues, formatPlanIssue } from "./issues.ts";
 export { rejectionEvent } from "./rejection.ts";

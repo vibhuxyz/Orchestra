@@ -4,7 +4,8 @@ import { buildContractWorkerNote, lockContract } from "../contracts/index.ts";
 import { discoverSkills } from "../discovery/index.ts";
 import type { PlanningEngines } from "../adaptive/index.ts";
 import { queryProject, renderProjectContext, type ProjectModel } from "../context/index.ts";
-import { createPlan, rejectionEvent, type PlanGrounding, type PlanOutcome, type PlanRequest, type ProjectKind } from "../planner/index.ts";
+import { createPlan, rejectionEvent, requestCut, type PlanGrounding, type PlanOutcome, type PlanRequest, type ProjectKind } from "../planner/index.ts";
+import { PLANNER_WORKTREE_ID } from "../run-plan/index.ts";
 import { escapeClosingTag, flatten, type Ledger } from "../shared/index.ts";
 import { buildSkillRegistry, renderSkillCatalog, type SkillRegistry } from "../skills/index.ts";
 import { triageRequest } from "../triage/index.ts";
@@ -140,7 +141,13 @@ function acceptedPlan(input: PlanCall, outcome: Extract<PlanOutcome, { ok: true 
   return { status: "planned", tasks, intent: outcome.plan.intent, contract: base?.contractShape ?? null, baseRef: base?.baseRef };
 }
 
+function reportRequestCut(input: PlanCall): void {
+  const cut = requestCut(input.request);
+  if (cut) input.ledger.append("prompt.cut", { taskId: PLANNER_WORKTREE_ID, section: "user-request", ...cut });
+}
+
 export async function planTasks(input: PlanCall): Promise<PlanningOutcome> {
+  reportRequestCut(input);
   const [greenfield, projectSkills] = await Promise.all([
     input.kind === "greenfield" ? prepareGreenfield(input, input.runTurn, input.signal) : null,
     discoverSkills(SKILL_DIRS.map((dir) => join(input.repoRoot, dir))),
