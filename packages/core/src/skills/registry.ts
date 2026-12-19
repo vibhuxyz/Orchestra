@@ -1,10 +1,10 @@
 import { BUILTIN_SKILLS, type BuiltinSkill } from "../builtin-skills/index.ts";
 import type { SkillEntry } from "../discovery/index.ts";
 import { BUILTIN_TRIGGERS } from "./builtin-triggers.ts";
-import { nodeSkill, postgresSkill } from "./extra-builtins.ts";
+import { deploymentSkill, nodeSkill, postgresSkill, systemDesignSkill } from "./extra-builtins.ts";
 import type { RegisteredSkill, SkillTriggers } from "./types.ts";
 
-export const DEFAULT_BUILTIN_SKILLS: readonly BuiltinSkill[] = [...BUILTIN_SKILLS, nodeSkill, postgresSkill];
+export const DEFAULT_BUILTIN_SKILLS: readonly BuiltinSkill[] = [...BUILTIN_SKILLS, nodeSkill, postgresSkill, systemDesignSkill, deploymentSkill];
 
 const GLOB_HINT = /[*/]/;
 

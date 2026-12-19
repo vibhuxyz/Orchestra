@@ -1,4 +1,4 @@
-import { IMAGE_MIME_TYPES, MAX_IMAGE_BYTES, MAX_IMAGE_NOTE_CHARS, MAX_PROMPT_IMAGES } from "@weave/agent";
+import { IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from "@weave/agent";
 import type { PromptImage } from "@weave/agent";
 import { RUN_IMAGE_ERROR } from "./constants.ts";
 
@@ -43,9 +43,7 @@ function dataOf(value: unknown, label: string): ParsedField<string> {
 function noteOf(value: unknown, label: string): ParsedField<string> {
   if (value === undefined) return { ok: true, value: "" };
   if (typeof value !== "string") return { ok: false, message: `${label} has a note that is not text.` };
-  const note = value.replace(/\s+/g, " ").trim();
-  if (note.length > MAX_IMAGE_NOTE_CHARS) return { ok: false, message: `${label} note is over ${MAX_IMAGE_NOTE_CHARS} characters.` };
-  return { ok: true, value: note };
+  return { ok: true, value: value.replace(/\s+/g, " ").trim() };
 }
 
 function parseOne(value: unknown, index: number): ParsedField<PromptImage> {
@@ -63,7 +61,6 @@ function parseOne(value: unknown, index: number): ParsedField<PromptImage> {
 export function parseRunImages(value: unknown): ParsedRunImages {
   if (value === undefined) return { ok: true, images: [] };
   if (!Array.isArray(value)) return fail("images must be a list.");
-  if (value.length > MAX_PROMPT_IMAGES) return fail(`attach at most ${MAX_PROMPT_IMAGES} images.`);
   const images: PromptImage[] = [];
   for (let index = 0; index < value.length; index += 1) {
     const parsed = parseOne(value[index], index);

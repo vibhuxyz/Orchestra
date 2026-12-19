@@ -19,11 +19,15 @@ export interface WorkerOutcome {
 
 export type RunWorker = (input: WorkerInput) => Promise<WorkerOutcome>;
 
-export type InspectHarvest = (
-  task: TaskContract,
-  worktreePath: string,
-  files: readonly string[],
-) => Promise<string | null>;
+export interface HarvestInspection {
+  readonly task: TaskContract;
+  readonly worktreePath: string;
+  readonly files: readonly string[];
+  readonly baseCommit: string;
+  readonly commit: string | null;
+}
+
+export type InspectHarvest = (harvest: HarvestInspection) => Promise<string | null>;
 
 export interface PoolControls {
   concurrency: number;

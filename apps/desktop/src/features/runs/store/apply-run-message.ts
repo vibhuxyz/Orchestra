@@ -5,7 +5,7 @@ import { withArtifact, withDelivery } from "./artifacts";
 import { withEvent } from "./events";
 import { withFileChange } from "./files";
 import { withReplanDecision, withReplanRequest } from "./replans";
-import { applyLaneUpdate, emptyLane } from "./lane";
+import { applyLaneUpdate, emptyLane, plannedLaneFields } from "./lane";
 import { applyStreamUpdate } from "./stream";
 
 type LaneUpdate = Extract<RunUpdate, { readonly taskId: string }>;
@@ -30,7 +30,8 @@ function outputsAwaited(task: RunPlanTask, tasks: readonly RunPlanTask[]): reado
 
 function withPlan(run: RunState, update: PlanUpdate): RunState {
   const planned = update.tasks.map((task) => {
-    const lane = run.lanes[task.id] ?? emptyLane(task);
+    const existing = run.lanes[task.id];
+    const lane = existing ? { ...existing, ...plannedLaneFields(task) } : emptyLane(task);
     return lane.awaited.length > 0 ? lane : { ...lane, awaited: outputsAwaited(task, update.tasks) };
   });
   const plannedIds = new Set(update.tasks.map((task) => task.id));

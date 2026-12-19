@@ -1,9 +1,8 @@
 import type { PromptBlock } from "../session/types.ts";
-import { MAX_IMAGE_NOTE_CHARS } from "./constants.ts";
 import type { PromptImage } from "./types.ts";
 
 function imageLabel(index: number, prompt: string | undefined): string {
-  const note = prompt?.replace(/\s+/g, " ").trim().slice(0, MAX_IMAGE_NOTE_CHARS) ?? "";
+  const note = prompt?.replace(/\s+/g, " ").trim() ?? "";
   return note === "" ? `Image ${index + 1}:` : `Image ${index + 1}: ${note}`;
 }
 

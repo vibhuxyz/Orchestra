@@ -12,3 +12,8 @@ apps/desktop/src-tauri/resources/
 # Weave runtime output (the old name was .berd/)
 .weave/
 Weave.app
+/apps/landing/public/Weave.zip
+.next/
+
+# Local intro video production assets and renders
+/intro-video/

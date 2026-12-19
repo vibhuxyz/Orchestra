@@ -102,7 +102,7 @@ async function prepareRunTask(options: RunTaskOptions): Promise<PreparedRun> {
     workspace,
     before,
     started,
-    tracker: { turns: 0, stopped: null, finalMessage: [] },
+    tracker: { turns: 0, hasEdited: false, stopped: null, finalMessage: [] },
     maxTurns: options.config?.maxTurns ?? DEFAULT_RUN_CONFIG.maxTurns,
     timeoutMs: options.config?.timeoutMs ?? DEFAULT_RUN_CONFIG.timeoutMs,
   };
@@ -123,7 +123,7 @@ export async function runTask(options: RunTaskOptions): Promise<RunTaskOutcome> 
   try {
     session = await openTaskSession(ctx, options, maxTurns, tracker);
     await applyWantedConfigOptions(ctx, session, options.config);
-    const prompting = promptWithDeadline(session, ctx.task.prompt, timeoutMs, tracker, options.images);
+    const prompting = promptWithDeadline(session, ctx.task.prompt, timeoutMs, tracker, session.resumed ? undefined : options.images);
     if (options.signal?.aborted) stopOnAbort();
     const { stopReason, usage } = await prompting;
     const wallMs = Date.now() - started;

@@ -14,6 +14,8 @@ export interface CoordinationChannel {
   readonly drain: () => InboxBatch;
   readonly awaited: () => readonly Dependent[];
   readonly published: () => ReadonlySet<string>;
+  readonly contract: () => TaskContract | undefined;
+  readonly onRetarget: (listener: () => void) => () => void;
 }
 
 export interface CoordinatorOptions {

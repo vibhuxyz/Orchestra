@@ -286,7 +286,8 @@ export async function openSession(
       await connection.cancel({ sessionId });
     },
     async setConfigOption(configId: string, value: string) {
-      await connection.setSessionConfigOption({ sessionId, configId, value });
+      const updated = await connection.setSessionConfigOption({ sessionId, configId, value });
+      configOptions = updated.configOptions ?? configOptions;
     },
     async newSession() {
       const created = await tryCreateSession(connection, spawned, scope, authMethods);

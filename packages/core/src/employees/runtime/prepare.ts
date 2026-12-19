@@ -7,7 +7,7 @@ import { readMemory, recallMemories, renderMemories, type MemoryEntry } from "..
 import type { Employee } from "../model/index.ts";
 import { employeePerformance } from "../performance/index.ts";
 import { renderEmployeeBrief, type SkillHint } from "../prompt/index.ts";
-import type { EmployeeRegistry } from "../registry/index.ts";
+import { findReviewer, type EmployeeRegistry } from "../registry/index.ts";
 import type { AssignableTask } from "../resolver/index.ts";
 
 export interface PrepareEmployeesInput<T> {
@@ -25,6 +25,7 @@ export interface PreparedEmployees<T> {
   readonly assignments: readonly Assignment[];
   readonly employeesByTask: ReadonlyMap<string, Employee>;
   readonly briefings: ReadonlyMap<string, string>;
+  readonly reviewer: Employee | null;
 }
 
 function skillHints(employee: Employee, skills: SkillRegistry | undefined): readonly SkillHint[] {
@@ -55,5 +56,5 @@ export async function prepareEmployees<T extends TaskContract & AssignableTask>(
     const memory = renderMemories(employee.id, recalled);
     return [taskId, [renderEmployeeBrief(employee, skillHints(employee, input.skills)), ...(memory ? [memory] : [])].join("\n\n")];
   }));
-  return { tasks: assigned.tasks, assignments: assigned.assignments, employeesByTask, briefings };
+  return { tasks: assigned.tasks, assignments: assigned.assignments, employeesByTask, briefings, reviewer: findReviewer(input.registry) };
 }

@@ -2395,6 +2395,20 @@ html[data-window-kind="voice-buddy"] #root {
   ry: 8px;
 }
 
+.chat-transcript [data-streamdown="mermaid"] > div {
+  min-height: 20rem;
+}
+
+.chat-transcript [data-streamdown="mermaid"] [role="img"] {
+  width: 100%;
+}
+
+.chat-transcript [data-streamdown="mermaid"] [role="img"] > svg {
+  width: 100%;
+  height: auto;
+  max-height: 40rem;
+}
+
 [data-streamdown="mermaid-block-actions"] {
   border-color: var(--border);
   background: var(--card-glass);

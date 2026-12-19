@@ -68,6 +68,12 @@ const ROLE_POLICY: Readonly<Record<string, RolePolicy>> = {
     canUseNetwork: true,
     preferredRungs: ["typecheck", "tests"],
   },
+  "ai-engineer": { writePaths: WHOLE_PROJECT, canUseNetwork: true, preferredRungs: ["typecheck", "tests"] },
+  "system-designer": {
+    writePaths: ["docs/**", "**/*.md", "**/contracts/**", "**/types.ts", "**/*.types.ts", "**/schema.ts"],
+    canUseNetwork: true,
+    preferredRungs: ["typecheck"],
+  },
 };
 
 function choicesFrom(lines: readonly string[]): readonly Choice[] {
@@ -133,7 +139,7 @@ export const ENGINE_CHOICES: readonly Choice[] = Object.values(ENGINES).map((eng
   label: engine.label,
 }));
 
-export const ROLE_OPTIONS: readonly Choice[] = BUILTIN_EMPLOYEE_SUMMARIES.map((role) => ({
+export const ROLE_OPTIONS: readonly Choice[] = BUILTIN_EMPLOYEE_SUMMARIES.filter((role) => role.id in ROLE_POLICY).map((role) => ({
   value: role.id,
   label: role.name,
 }));

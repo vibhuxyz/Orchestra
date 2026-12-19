@@ -1,5 +1,8 @@
+import { AI_ENGINEER } from "./ai.ts";
+import { SYSTEM_DESIGNER } from "./design.ts";
 import { BACKEND_ENGINEER, DATABASE_ENGINEER, FRONTEND_ENGINEER } from "./engineering.ts";
 import { DEVOPS_ENGINEER, QA_ENGINEER, SECURITY_ENGINEER } from "./operations.ts";
+import { REVIEWER } from "./review.ts";
 
 export interface EmployeeSummary {
   readonly id: string;
@@ -13,6 +16,7 @@ export interface EmployeeSummary {
 
 const BUILTIN_CONFIGS = [
   BACKEND_ENGINEER, FRONTEND_ENGINEER, DEVOPS_ENGINEER, QA_ENGINEER, SECURITY_ENGINEER, DATABASE_ENGINEER,
+  AI_ENGINEER, SYSTEM_DESIGNER, REVIEWER,
 ] as const;
 
 export const BUILTIN_EMPLOYEE_SUMMARIES: readonly EmployeeSummary[] = BUILTIN_CONFIGS.map((config) => ({

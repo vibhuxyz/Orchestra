@@ -1,15 +1,15 @@
 import type { EngineCandidate } from "../../adaptive/index.ts";
 import { buildProjectModel, queryProject, type ProjectModel } from "../../context/index.ts";
-import type { EmployeeRegistry } from "../../employees/index.ts";
+import { employeeSubject, findReviewer, type Employee, type EmployeeRegistry } from "../../employees/index.ts";
 import type { InspectHarvest, PoolControls, PoolSession } from "../../pool/index.ts";
 import type { PlannedTask } from "../../planner/index.ts";
 import type { Reviser, RunPlanResult } from "../../run-plan/index.ts";
 import type { Ledger } from "../../shared/index.ts";
-import { loadRoster, rememberRun, withEmployeeVerification } from "../employee-setup.ts";
+import { loadRoster, rememberRun, withCodeReview, withEmployeeVerification } from "../employee-setup.ts";
 import type { Staffing } from "../plan-and-run.ts";
 import type { PlanAndRunOptions, PlanAndRunResult, PlanningOutcome } from "../types.ts";
 import { DIRECT_TASK_ID } from "./constants.ts";
-import { directTask } from "./direct-task.ts";
+import { directTask, startBriefing } from "./direct-task.ts";
 import { followUpReviser, followUpTasks } from "./follow-up/index.ts";
 import { reconcilePlan } from "./reconcile.ts";
 import type { Expansion } from "./types.ts";
@@ -40,6 +40,7 @@ export interface ExistingRunInput {
 
 interface Prepared {
   roster: { readonly roster: string; readonly registry: EmployeeRegistry } | null;
+  readonly authors: Map<string, Employee>;
 }
 
 function gate(): { readonly promise: Promise<PoolSession>; resolve: (session: PoolSession) => void } {
@@ -70,12 +71,13 @@ async function snapshotFor(input: ExistingRunInput, holder: { model: ProjectMode
 
 export async function runExisting(input: ExistingRunInput): Promise<PlanAndRunResult> {
   const { options, context } = input;
-  const direct = directTask(options.request, context.repoRoot, context.preflightWarnings);
+  const direct = directTask(options.request, context.repoRoot);
   const liveTasks: PlannedTask[] = [direct];
   const holder = { model: null as ProjectModel | null };
-  const prepared: Prepared = { roster: null };
+  const prepared: Prepared = { roster: null, authors: new Map() };
   const routes = new Map<string, readonly string[]>();
   const briefings = new Map<string, string>(options.briefings ?? []);
+  briefings.set(DIRECT_TASK_ID, startBriefing(briefings.get(DIRECT_TASK_ID), context.preflightWarnings));
   const inspection: { current: InspectHarvest | undefined } = { current: undefined };
   const controls: PoolControls = { concurrency: 1, waitForOwnership: true };
   const sessionGate = gate();
@@ -107,7 +109,12 @@ export async function runExisting(input: ExistingRunInput): Promise<PlanAndRunRe
     modelHolder: holder,
     routes,
     briefings,
-    inspectHarvest: (task, path, files) => inspection.current?.(task, path, files) ?? Promise.resolve(null),
+    inspectHarvest: withCodeReview({
+      reviewer: () => (prepared.roster ? findReviewer(prepared.roster.registry) : null),
+      subjectOf: (taskId) => employeeSubject(prepared.authors.get(taskId)),
+      engines: { config: options.config, candidates: input.candidates },
+      ledger: context.ledger,
+    }, (harvest) => inspection.current?.(harvest) ?? Promise.resolve(null)),
     followUp: followUpReviser({ ledger: context.ledger, pending: () => pending.current, staged: () => staged.current }),
     attachSession: (opened) => {
       session = opened;
@@ -150,7 +157,8 @@ function applyStaffing(input: ExistingRunInput, state: ExpandState, staffing: St
   state.controls.concurrency = staffing.count.workers;
   for (const [taskId, route] of staffing.routes ?? []) state.routes.set(taskId, route);
   for (const [taskId, briefing] of staffing.employees?.briefings ?? []) state.briefings.set(taskId, briefing);
-  if (staffing.employees) state.inspection.current = withEmployeeVerification(staffing.employees, input.context.ledger, state.inspection.current);
+  for (const [taskId, employee] of staffing.employees?.employeesByTask ?? []) state.prepared.authors.set(taskId, employee);
+  if (staffing.employees) state.inspection.current = withEmployeeVerification(staffing.employees, input.context, state.inspection.current);
 }
 
 async function stageFollowUp(input: ExistingRunInput, state: ExpandState, running: PlannedTask): Promise<Expansion> {

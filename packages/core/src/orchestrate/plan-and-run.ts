@@ -8,13 +8,13 @@ import { engineWorker, enginesFor, firstRevision, runPlan, type Reviser, type Ru
 import type { InspectHarvest, PoolControls, PoolSession, RunWorker } from "../pool/index.ts";
 import { weaveDirFor } from "../runner/index.ts";
 import { choosePlanningEngines, readHistory, type EngineCandidate } from "../adaptive/index.ts";
-import type { EmployeeRegistry, PreparedEmployees } from "../employees/index.ts";
+import { employeeSubject, type EmployeeRegistry, type PreparedEmployees } from "../employees/index.ts";
 import { Ledger, newRunId, once } from "../shared/index.ts";
 import { buildProjectModel, type ProjectModel } from "../context/index.ts";
 import { buildExecutionPlan, executionPlanEvent } from "../execution-plan/index.ts";
 import { describeUntrackedFiles, resolveRunBase, type RunBase } from "../worktree/index.ts";
 import { adaptiveSetup, engineCandidates, type AdaptiveSetup } from "./adaptive-setup.ts";
-import { employeeRoutes, employeeSetup, loadRoster, rememberRun, withEmployeeVerification } from "./employee-setup.ts";
+import { CONTRACT_EDITOR_SUBJECT, employeeRoutes, employeeSetup, loadRoster, rememberRun, withCodeReview, withEmployeeVerification } from "./employee-setup.ts";
 import { contractReviser } from "./contract-revision.ts";
 import { contractDriftInspector } from "./drift-inspector.ts";
 import { openCoordinatorTurn, withPlannerWorkspace } from "./planner-turn.ts";
@@ -186,7 +186,9 @@ interface ExecuteContext {
 function reviserFor(options: PlanAndRunOptions, context: ExecuteContext, runWorker: RunWorker): Reviser {
   const { repoRoot, weaveDir, ledger, planned, staffing } = context;
   const contract = planned.contract;
-  const next = contract ? contractReviser({ tasks: staffing.tasks, contract, repoRoot, weaveDir, ledger, runWorker }) : undefined;
+  const reviewer = staffing.employees?.reviewer ?? null;
+  const review = reviewer ? withCodeReview({ reviewer: () => reviewer, subjectOf: () => CONTRACT_EDITOR_SUBJECT, engines: { config: options.config, candidates: context.engineCandidates }, ledger }, undefined) : undefined;
+  const next = contract ? contractReviser({ tasks: staffing.tasks, contract, repoRoot, weaveDir, ledger, runWorker, ...(review ? { inspectHarvest: review } : {}) }) : undefined;
   const turn = options.runTurn;
   return coordinatorReviser({
     tasks: staffing.tasks,
@@ -236,7 +238,9 @@ function execute(options: PlanAndRunOptions, context: ExecuteContext, hooks?: Ex
     ...(options.images?.length ? { images: options.images } : {}),
   });
   const drift = planned.contract ? contractDriftInspector(planned.contract, ledger) : undefined;
-  const inspection = employees ? withEmployeeVerification(employees, ledger, drift) : drift;
+  const checked = employees ? withEmployeeVerification(employees, { repoRoot, weaveDir, ledger }, drift) : drift;
+  const engines = { config: options.config, candidates: context.engineCandidates };
+  const inspection = employees ? withCodeReview({ reviewer: () => employees.reviewer, subjectOf: (taskId) => employeeSubject(employees.employeesByTask.get(taskId)), engines, ledger }, checked) : checked;
   return runPlan({
     tasks,
     repoRoot,

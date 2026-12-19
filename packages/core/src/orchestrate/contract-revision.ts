@@ -9,7 +9,7 @@ import {
   type ContractChangeRequest,
 } from "../contracts/index.ts";
 import type { PlannedTask } from "../planner/index.ts";
-import { runPool, type PoolReport, type RunWorker, type SettledStatus } from "../pool/index.ts";
+import { runPool, type InspectHarvest, type PoolReport, type RunWorker, type SettledStatus } from "../pool/index.ts";
 import type { Reviser } from "../run-plan/index.ts";
 import type { Ledger } from "../shared/index.ts";
 import { runGit } from "../worktree/index.ts";
@@ -23,6 +23,7 @@ export interface ContractReviserInput {
   readonly weaveDir: string;
   readonly ledger: Ledger;
   readonly runWorker: RunWorker;
+  readonly inspectHarvest?: InspectHarvest;
 }
 
 interface FoundRequest {
@@ -53,7 +54,7 @@ async function applyChange(input: ContractReviserInput, found: FoundRequest, bas
     allowedPaths: [CONTRACT_GLOB],
   };
   const { repoRoot, weaveDir, ledger, runWorker } = input;
-  const report = await runPool({ tasks: [editor], repoRoot, weaveDir, ledger, runWorker, baseCommit, concurrency: 1, shouldInstall: false });
+  const report = await runPool({ tasks: [editor], repoRoot, weaveDir, ledger, runWorker, baseCommit, concurrency: 1, shouldInstall: false, inspectHarvest: input.inspectHarvest });
   const entry = report.tasks[0];
   const commit = entry?.harvest?.commit;
   if (entry?.status !== "ok" || !commit) return { reason: `contract editor ${entry?.status ?? "missing"}: ${entry?.reason ?? "no change committed"}` };

@@ -25,6 +25,20 @@ export interface SessionClientOptions {
   readonly home?: string;
 }
 
+const ASK_USER_METHODS = new Set([
+  "_x.ai/ask_user_question",
+  "x.ai/ask_user_question",
+  "ask_user_question",
+]);
+
+function isMissingFile(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    (error.code === "ENOENT" || error.code === "ENOTDIR")
+  );
+}
+
 function sliceFileLines(
   text: string,
   line: number | null | undefined,
@@ -159,11 +173,22 @@ export class SessionClient implements acp.Client {
 
   async extNotification(_method: string, _params: Record<string, unknown>): Promise<void> {}
 
+  async extMethod(method: string, _params: Record<string, unknown>): Promise<Record<string, unknown>> {
+    if (ASK_USER_METHODS.has(method)) return { outcome: "cancelled" };
+    throw acp.RequestError.methodNotFound(method);
+  }
+
   async readTextFile(
     params: acp.ReadTextFileRequest,
   ): Promise<acp.ReadTextFileResponse> {
     const path = this.safeResolve(params.path, "read");
-    const text = await readFile(path, "utf8");
+    let text: string;
+    try {
+      text = await readFile(path, "utf8");
+    } catch (error) {
+      if (isMissingFile(error)) throw acp.RequestError.resourceNotFound(params.path);
+      throw error;
+    }
     this.sink.onFileRead(path);
     return { content: sliceFileLines(text, params.line, params.limit) };
   }

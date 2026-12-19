@@ -2,7 +2,7 @@ import { deliveryPlanOf, type DeliveryPlan, type planAndRun, type PlannedTask, t
 import type { WeaveEvent } from "@weave/protocol";
 import type { ResultDecision, RunOutcome, ServerMessage } from "../shared/index.ts";
 import { errorMessage } from "../shared/index.ts";
-import { IMAGE_ONLY_RUN_REQUEST, MAX_REQUEST_CHARS } from "./constants.ts";
+import { IMAGE_ONLY_RUN_REQUEST } from "./constants.ts";
 import { parseRunImages } from "./images/index.ts";
 import { projectRunEvent } from "./project-event.ts";
 import { createPendingResult, reviewOf } from "./result-review/index.ts";
@@ -52,7 +52,6 @@ function engineConfig(input: StartRunInput) {
 
 function requestProblem(request: string): string | null {
   if (request.length === 0) return "Cannot start a parallel run: the request is empty.";
-  if (request.length > MAX_REQUEST_CHARS) return `Cannot start a parallel run: the request is over ${MAX_REQUEST_CHARS} characters.`;
   return null;
 }
 

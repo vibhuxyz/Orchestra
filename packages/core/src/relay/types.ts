@@ -9,6 +9,7 @@ export interface AttemptOutcome {
   readonly contextUsed: number | null;
   readonly contextSize: number | null;
   readonly finalMessage: string;
+  readonly sessionId: string;
 }
 
 export interface AttemptInput {
@@ -17,6 +18,7 @@ export interface AttemptInput {
   readonly task: TaskContract;
   readonly ledger: Ledger;
   readonly signal?: AbortSignal;
+  readonly resumeSessionId?: string | null;
 }
 
 export type AttemptRunner = (input: AttemptInput) => Promise<AttemptOutcome>;
@@ -31,6 +33,8 @@ export interface RelayOptions {
   readonly maxAttempts?: number;
   readonly signal?: AbortSignal;
   readonly briefing?: string;
+  readonly contract?: () => TaskContract | undefined;
+  readonly onRetarget?: (listener: () => void) => () => void;
 }
 
 export type NextMove = "done" | "stop" | "same-engine" | "next-engine";

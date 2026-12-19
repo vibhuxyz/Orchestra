@@ -164,6 +164,7 @@ export interface PromptUntilAnswerOptions<T extends { readonly stopReason: strin
 export interface PromptUntilAnswerResult<T> {
   readonly result: T;
   readonly continuations: number;
+  readonly idleContinuations: number;
   readonly stillUnfinished: boolean;
   readonly progress: TurnProgress;
   readonly timedOut: boolean;
@@ -180,6 +181,7 @@ export async function promptUntilAnswer<T extends { readonly stopReason: string 
   input.activity.recordTurnEnd?.(result.stopReason);
   let continuations = 0;
   let stalledContinuations = 0;
+  let idleContinuations = 0;
   let timedOut = false;
 
   while (
@@ -200,7 +202,9 @@ export async function promptUntilAnswer<T extends { readonly stopReason: string 
     input.activity.beginSubTurn?.();
     result = await input.run(blocks);
     input.activity.recordTurnEnd?.(result.stopReason);
-    stalledContinuations = input.activity.snapshot().toolCalls > toolCallsBefore ? 0 : stalledContinuations + 1;
+    const madeProgress = input.activity.snapshot().toolCalls > toolCallsBefore;
+    stalledContinuations = madeProgress ? 0 : stalledContinuations + 1;
+    idleContinuations += madeProgress ? 0 : 1;
   }
 
   const progress = input.activity.snapshot();
@@ -212,5 +216,5 @@ export async function promptUntilAnswer<T extends { readonly stopReason: string 
       input.isCancelled?.(),
     );
 
-  return { result, continuations, stillUnfinished, progress, timedOut };
+  return { result, continuations, idleContinuations, stillUnfinished, progress, timedOut };
 }

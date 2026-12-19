@@ -2,7 +2,7 @@ import type { RunUpdate } from "../../../../server/index.ts";
 import { MAX_LANE_AWAITED, MAX_LANE_NOTES } from "../constants";
 import type { AwaitedOutput, Lane, LaneNote } from "../types";
 
-export type WorkforceLaneUpdate = Extract<RunUpdate, { readonly kind: "employee-assigned" | "employee-verified" | "claimed" | "blocked" | "dependency-added" | "note" | "subtask" | "artifact" | "awaiting" | "awaited-arrived" }>;
+export type WorkforceLaneUpdate = Extract<RunUpdate, { readonly kind: "employee-assigned" | "employee-verified" | "employee-reviewed" | "claimed" | "blocked" | "dependency-added" | "note" | "subtask" | "artifact" | "awaiting" | "awaited-arrived" }>;
 
 function withNote(lane: Lane, note: Omit<LaneNote, "id">): Lane {
   return { ...lane, notes: [...lane.notes, { ...note, id: lane.noteCount }].slice(-MAX_LANE_NOTES), noteCount: lane.noteCount + 1 };
@@ -43,6 +43,8 @@ export function applyWorkforceUpdate(lane: Lane, update: WorkforceLaneUpdate): L
       return { ...lane, employee: { employeeId: update.employeeId, reasons: update.reasons } };
     case "employee-verified":
       return { ...lane, verification: { ok: update.ok, verdict: update.verdict, rungs: update.rungs, detail: update.detail } };
+    case "employee-reviewed":
+      return { ...lane, review: { reviewerId: update.reviewerId, outcome: update.outcome, blocking: update.blocking, detail: update.detail } };
     case "claimed":
       return { ...lane, claims: update.resources, blockedReason: null };
     case "blocked":

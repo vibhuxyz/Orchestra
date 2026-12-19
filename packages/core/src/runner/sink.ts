@@ -4,11 +4,54 @@ import type { Ledger } from "../shared/index.ts";
 
 export interface RunTaskTracker {
   turns: number;
+  hasEdited: boolean;
   stopped: "maxTurns" | "timeoutMs" | "aborted" | null;
   costUsd?: number;
   contextUsed?: number;
   contextSize?: number;
   finalMessage: string[];
+}
+
+export const READ_STALL_TURNS = 24;
+
+const WRITE_KINDS = new Set(["edit", "move", "delete"]);
+const READ_KINDS = new Set(["read", "search", "fetch"]);
+const WRITE_TITLES = new Set(["write", "search_replace"]);
+const READ_TITLES = new Set(["read_file", "grep", "list_dir"]);
+
+function toolTitle(update: SessionUpdate): string {
+  if (!("title" in update) || typeof update.title !== "string") return "";
+  return update.title.trim().toLowerCase().replaceAll(/[\s-]+/g, "_");
+}
+
+function isEdit(update: SessionUpdate): boolean {
+  const kind = "kind" in update ? update.kind : undefined;
+  if (typeof kind === "string" && WRITE_KINDS.has(kind)) return true;
+  return WRITE_TITLES.has(toolTitle(update));
+}
+
+function isRead(update: SessionUpdate): boolean {
+  const kind = "kind" in update ? update.kind : undefined;
+  if (typeof kind === "string" && READ_KINDS.has(kind)) return true;
+  return READ_TITLES.has(toolTitle(update));
+}
+
+function noteToolCall(input: CreateRunTaskSinkInput, update: SessionUpdate): void {
+  if (update.sessionUpdate === "tool_call_update") {
+    if (isEdit(update)) input.tracker.hasEdited = true;
+    return;
+  }
+  if (update.sessionUpdate !== "tool_call") return;
+  const { maxTurns, tracker, requestCancel } = input;
+  tracker.finalMessage.length = 0;
+  tracker.turns += 1;
+  if (isEdit(update)) tracker.hasEdited = true;
+  const isOverBudget = tracker.turns > maxTurns;
+  const isReadStall = !tracker.hasEdited && tracker.turns > READ_STALL_TURNS && isRead(update);
+  if ((isOverBudget || isReadStall) && !tracker.stopped) {
+    tracker.stopped = "maxTurns";
+    requestCancel();
+  }
 }
 
 export const MAX_FINAL_MESSAGE_CHARS = 20_000;
@@ -40,22 +83,17 @@ export interface CreateRunTaskSinkInput {
 function handleSessionUpdate(
   input: CreateRunTaskSinkInput,
   update: SessionUpdate,
+  replaying: boolean,
 ): void {
-  const { task, ledger, emit, maxTurns, tracker, requestCancel } = input;
+  if (replaying) return;
+  const { task, ledger, emit, tracker } = input;
   emit(ledger.append("agent.message", { taskId: task.id, update }));
 
   if (update.sessionUpdate === "agent_message_chunk" && update.content.type === "text") {
     appendBounded(tracker.finalMessage, update.content.text);
   }
 
-  if (update.sessionUpdate === "tool_call") {
-    tracker.finalMessage.length = 0;
-    tracker.turns += 1;
-    if (tracker.turns > maxTurns && !tracker.stopped) {
-      tracker.stopped = "maxTurns";
-      requestCancel();
-    }
-  }
+  noteToolCall(input, update);
 
   if (update.sessionUpdate === "usage_update") {
     tracker.contextUsed = update.used;
@@ -107,10 +145,13 @@ export function createRunTaskSink(input: CreateRunTaskSinkInput): SessionSink {
       emit(ledger.append("agent.spawned", { taskId: task.id, pid, entry })),
     onSession: (sessionId, resumed, configOptions) =>
       emit(ledger.append("agent.session", { taskId: task.id, sessionId, resumed, configOptions })),
-    onUpdate: (update: SessionUpdate) => handleSessionUpdate(input, update),
+    onUpdate: (update, replaying) => handleSessionUpdate(input, update, replaying),
     onPermission: (toolCall, options, decision) => handlePermission(input, toolCall, options, decision),
     onFileRead: (path) => emit(ledger.append("file.read", { taskId: task.id, path })),
-    onFileWritten: (path, bytes) => emit(ledger.append("file.written", { taskId: task.id, path, bytes })),
+    onFileWritten: (path, bytes) => {
+      input.tracker.hasEdited = true;
+      emit(ledger.append("file.written", { taskId: task.id, path, bytes }));
+    },
     onCapabilities: (capabilities) => handleCapabilities(input, capabilities),
   };
 }

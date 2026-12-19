@@ -19,9 +19,12 @@ export interface EnginePolicy {
   readonly allowed: readonly string[] | null;
 }
 
+export type ReviewPolicy = "always" | "risky" | "off";
+
 export interface VerificationPolicy {
   readonly required: readonly VerificationRung[];
   readonly preferred: readonly VerificationRung[];
+  readonly review: ReviewPolicy;
 }
 
 export interface MemoryPolicy {

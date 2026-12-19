@@ -1,6 +1,6 @@
 import type { PromptBlock } from "@weave/agent";
 import { buildPromptBlocks, composeSystemPrompt } from "../../chat/index.ts";
-import { MAX_CONTINUATIONS, MAX_SILENT_CONTINUATIONS } from "./constants.ts";
+import { MAX_CONTINUATIONS, MAX_SILENT_IDLE_CONTINUATIONS } from "./constants.ts";
 
 const RESUME_CUT_OFF = "Continue.";
 
@@ -31,8 +31,8 @@ export function continuationBlocks({
   );
 }
 
-export function continuationNotice(continuations: number, engineLabel: string): string | null {
-  return continuations > MAX_SILENT_CONTINUATIONS
-    ? `Weave auto-continued this turn ${continuations} times because ${engineLabel} kept ending its turns early. Check that the result is what you asked for.`
+export function continuationNotice(idleContinuations: number, engineLabel: string): string | null {
+  return idleContinuations > MAX_SILENT_IDLE_CONTINUATIONS
+    ? `Weave nudged ${engineLabel} ${idleContinuations} times because it kept ending its turn without doing more work. Check that the result is what you asked for.`
     : null;
 }

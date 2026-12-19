@@ -7,7 +7,7 @@ How Weave works today. This file is the product source of truth. Package layout 
 | Thing | Decides | Where it lives |
 |---|---|---|
 | Persona | How an engine works and replies on a task | This computer, `localStorage` key `berd:agents`, plus four built-ins in code |
-| Employee | What the work is, which rules to follow, which skills apply, and what the task is allowed to do | `.weave/employees/*.{yaml,yml,json}` in the open project, else six built-ins |
+| Employee | What the work is, which rules to follow, which skills apply, and what the task is allowed to do | `.weave/employees/*.{yaml,yml,json}` in the open project, else nine built-ins |
 | Skill | A how-to for one kind of work (React, TypeScript, Postgres) | A directory with `SKILL.md` |
 | Plugin | Extra commands, skills, or MCP already installed for Claude | `~/.claude/plugins`, then attached to a project |
 
@@ -30,7 +30,7 @@ A persona you create has **Edit**, pin, and **Delete**. Delete removes it from t
 
 The sheet asks for a name, a description, instructions, and an avatar. Description and instructions are required. The avatar is chosen from the collection page in the main canvas (Gloopies, Figgies, Fuzzies), then from that collection's gallery. Figgies is the label for the `pollies-*` art.
 
-Each avatar key belongs to one persona or one employee. A key that is already showing is marked **In use** and cannot be saved onto someone else. The six built-in employees already use the six Gloopies. Builder uses `fuzzies-1`. Opening Customize keeps the picture that persona already shows.
+Each avatar key belongs to one persona or one employee. A key that is already showing is marked **In use** and cannot be saved onto someone else. The six original built-in employees already use the six Gloopies. `ai-engineer`, `system-designer`, and `reviewer` get a picture from a hash of their id, like custom employees. Builder uses `fuzzies-1`. Opening Customize keeps the picture that persona already shows.
 
 Custom personas are stored under `berd:agents`. A saved copy whose id is `builder`, `teacher`, `committer`, or `debugger` replaces that built-in in the list. A saved persona does not replace an employee with the same id.
 
@@ -38,7 +38,7 @@ Custom personas are stored under `berd:agents`. A saved copy whose id is `builde
 
 An employee is configuration, not a class. Identity, responsibilities, skills, rules, instructions, permissions, capabilities, engine policy, verification, and memory are fields on that config. The desktop team run always passes `employees: {}`.
 
-The desktop registry is the open project's `.weave/employees` files, then the six built-ins: `backend-engineer`, `frontend-engineer`, `database-engineer`, `devops-engineer`, `qa-engineer`, `security-engineer`. A project file with the same id replaces the built-in. `extends` copies a built-in and overrides the fields you list. `loadEmployeeRegistry` can also read `employees.userDir`, but the desktop server does not pass that directory.
+The desktop registry is the open project's `.weave/employees` files, then the nine built-ins: `backend-engineer`, `frontend-engineer`, `database-engineer`, `devops-engineer`, `qa-engineer`, `security-engineer`, `ai-engineer`, `system-designer`, `reviewer`. The reviewer only reviews other employees' changes and is never given a task to build. A project file with the same id replaces the built-in. `extends` copies a built-in and overrides the fields you list. `loadEmployeeRegistry` can also read `employees.userDir`, but the desktop server does not pass that directory.
 
 On the Employees screen, with a project open:
 
@@ -47,13 +47,15 @@ On the Employees screen, with a project open:
 
 The form's skills control is a checklist of discovered `SKILL.md` skills, plus any names already saved on that employee that discovery does not know. It is not a free-text box.
 
-Employees have no avatar picker. A custom employee's picture is a hash of its id, so two custom employees can show the same character. The six built-ins each keep their own Gloopies character, and none of those is Builder's `fuzzies-1`.
+Employees have no avatar picker. A custom employee's picture is a hash of its id, so two custom employees can show the same character. The six original built-ins each keep their own Gloopies character, and none of those is Builder's `fuzzies-1`.
 
-Instruction text for the backend, frontend, database, and devops built-ins starts from profiles in `packages/core/src/agents/`. QA and security carry their own text. That folder is not the Personas screen. `ai-engineer` and `reviewer` are profiles there and are not desktop employees.
+Instruction text for the backend, frontend, database, devops, AI engineer, and reviewer built-ins starts from profiles in `packages/core/src/agents/`. QA, security, and system designer carry their own text. That folder is not the Personas screen.
 
 Chat starts a conversation as that employee and may switch engine. `@` mentions one on the next message. Project agent mode **Always** puts it on every new chat. **Manual** leaves it off until you turn it on for a chat.
 
 What a team run does with the file — assignment score, write scope, verification, memory — is [EMPLOYEES](EMPLOYEES.md). Read permission is shown to the employee and is not enforced. Write, deployment, network, and git commit are enforced.
+
+In a team run the Reviewer reads each finished task's diff and can block it before merge. Each employee's **Code review by the reviewer** setting picks every change, only risky changes, or never. Security, database, and AI engineers default to every change; the rest to risky changes. Tasks no employee fits are reviewed when risky, contract edits always. Merge-conflict fixes and solo chats are not reviewed. The run lane shows the verdict. Details are in [EMPLOYEES](EMPLOYEES.md#code-review).
 
 ## Skills
 

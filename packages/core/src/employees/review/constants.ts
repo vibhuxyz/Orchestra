@@ -1,0 +1,13 @@
+export const MAX_REVIEW_DIFF_BYTES = 60_000;
+export const MAX_REVIEW_TASK_BYTES = 4_000;
+export const MAX_REVIEWER_INSTRUCTIONS_BYTES = 8_000;
+export const MAX_LISTED_FILES = 40;
+export const MAX_REVIEW_FINDINGS = 20;
+export const MAX_FINDING_FILE_CHARS = 300;
+export const MAX_RAW_FINDING_CHARS = 4_000;
+export const MAX_FINDING_SCENARIO_CHARS = 600;
+export const MAX_REVIEW_DETAIL_BYTES = 2_000;
+export const RISKY_FILE_COUNT = 8;
+export const RISKY_PATH_PATTERN = /(?:^|\/)(?:auth|security|payments?|billing|migrations?|\.github|infra|deploy)(?:\/|$)|(?:^|\/)Dockerfile$|\.sql$/i;
+export const REVIEW_VERDICTS = ["approve", "block"] as const;
+export const FINDING_SEVERITIES = ["blocking", "minor"] as const;

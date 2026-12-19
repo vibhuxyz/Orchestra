@@ -47,11 +47,14 @@ function engineChainFor(deps: RelayDeps, task: WorkerInput["task"]): readonly st
 }
 
 function relayWith(deps: RelayDeps, input: WorkerInput, body: string): Promise<RelayResult> {
-  const { task, ledger, signal } = input;
+  const { task, ledger, signal, coordination } = input;
   const engines = engineChainFor(deps, task);
   const employeeBrief = deps.context.briefings?.get(task.id);
   const briefing = [...(employeeBrief ? [employeeBrief] : []), body].join("\n\n");
-  return relayTask({ task, engines, weaveDir: deps.context.weaveDir, ledger, model: deps.context.model, runAttempt: deps.runAttempt, signal, briefing });
+  return relayTask({
+    task, engines, weaveDir: deps.context.weaveDir, ledger, model: deps.context.model, runAttempt: deps.runAttempt, signal, briefing,
+    contract: coordination.contract, onRetarget: coordination.onRetarget,
+  });
 }
 
 async function followUpdates(deps: RelayDeps, input: WorkerInput, first: RelayResult): Promise<RelayResult> {

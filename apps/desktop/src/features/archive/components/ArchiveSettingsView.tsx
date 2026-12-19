@@ -62,6 +62,14 @@ export function ArchiveSettingsView(props: ArchiveSettingsViewProps) {
   );
   const copy = pending ? dialogCopy(pending) : null;
 
+  const askDeleteProject = (project: ArchiveProject) => {
+    setPending({
+      kind: "project",
+      project,
+      chatCount: chatCountByProject[project.dir] ?? 0,
+    });
+  };
+
   const confirmDelete = () => {
     if (pending?.kind === "project") props.onDeleteProject(pending.project.dir);
     if (pending?.kind === "chat")
@@ -87,21 +95,17 @@ export function ArchiveSettingsView(props: ArchiveSettingsViewProps) {
           projects={archived}
           activeDir={activeDir}
           onRestore={props.onRestoreProject}
-          onDelete={(project) =>
-            setPending({
-              kind: "project",
-              project,
-              chatCount: chatCountByProject[project.dir] ?? 0,
-            })
-          }
+          onDelete={askDeleteProject}
         />
         <ArchivedChatsSection
           groups={groups}
           loadState={props.chatsLoadState}
+          activeDir={activeDir}
           onRestore={props.onRestoreChat}
           onDelete={(chat, projectDir) =>
             setPending({ kind: "chat", chat, projectDir })
           }
+          onDeleteProject={askDeleteProject}
         />
       </SettingsSections>
       <ConfirmDialog

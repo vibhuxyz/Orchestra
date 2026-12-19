@@ -4,6 +4,8 @@ export type { EmployeeDetail, EmployeeEntry };
 
 export type Employee = EmployeeEntry["employee"];
 
+export type ReviewPolicy = Employee["verification"]["review"];
+
 export type EmployeeListingMessage = Extract<ServerMessage, { readonly type: "employees" | "employees-failed" }>;
 
 export type EmployeeDetailMessage = Extract<ServerMessage, { readonly type: "employee-detail" | "employee-detail-failed" }>;

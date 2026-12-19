@@ -33,5 +33,5 @@ export const DATABASE_ENGINEER = {
   rules: ["Never edit a merged migration; fix forward.", "Money is bigint minor units or numeric, never float."],
   instructions: instructionsOf("database-engineer"),
   permissions: { filesystem: { write: ["**/migrations/**", "**/prisma/**", "**/drizzle/**", "db/**", "**/*.sql", "**/schema.*", "**/*.repo.ts"] } },
-  verification: { preferred: ["typecheck", "tests"] },
+  verification: { preferred: ["typecheck", "tests"], review: "always" },
 } as const;

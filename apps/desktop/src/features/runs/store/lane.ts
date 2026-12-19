@@ -5,22 +5,33 @@ import { applyWorkforceUpdate } from "./lane-workforce";
 
 type LaneUpdate = Extract<RunUpdate, { readonly taskId: string }>;
 
-export function emptyLane(task: RunPlanTask): Lane {
+type PlannedLaneFields = Pick<
+  Lane,
+  "title" | "dependsOn" | "startsAfter" | "allowedPaths" | "readOnlyPaths" | "subtasks" | "skills" | "produces" | "plannedEngineId" | "verifyRung" | "complexity"
+>;
+
+export function plannedLaneFields(task: RunPlanTask): PlannedLaneFields {
   return {
-    taskId: task.id,
     title: task.title,
     dependsOn: task.dependsOn,
     startsAfter: task.startsAfter ?? [],
     allowedPaths: task.allowedPaths,
     readOnlyPaths: task.readOnlyPaths ?? [],
     subtasks: task.subtasks ?? [],
-    subtasksDone: [],
-    awaited: [],
     skills: task.skills ?? [],
     produces: task.produces ?? [],
     plannedEngineId: task.engineId ?? null,
     verifyRung: task.verifyRung ?? null,
     complexity: task.complexity ?? null,
+  };
+}
+
+export function emptyLane(task: RunPlanTask): Lane {
+  return {
+    taskId: task.id,
+    ...plannedLaneFields(task),
+    subtasksDone: [],
+    awaited: [],
     status: "waiting",
     activity: null,
     verifyingRung: null,
@@ -34,6 +45,7 @@ export function emptyLane(task: RunPlanTask): Lane {
     merge: null,
     employee: task.employeeId ? { employeeId: task.employeeId, reasons: [PLAN_ASSIGNMENT_REASON] } : null,
     verification: null,
+    review: null,
     claims: [],
     blockedReason: null,
     notes: [],
@@ -53,6 +65,7 @@ function startedAttempt(lane: Lane): Lane {
     blockedReason: null,
     awaited: lane.awaited.map((entry) => ({ ...entry, hasArrived: true })),
     verification: null,
+    review: null,
     settledCostUsd: lane.settledCostUsd + lane.attemptCostUsd,
     attemptCostUsd: 0,
   };
@@ -81,6 +94,7 @@ export function applyLaneUpdate(lane: Lane, update: LaneUpdate): Lane {
       return { ...lane, merge: { status: update.status, checks: update.checks, detail: update.detail } };
     case "employee-assigned":
     case "employee-verified":
+    case "employee-reviewed":
     case "claimed":
     case "blocked":
     case "dependency-added":

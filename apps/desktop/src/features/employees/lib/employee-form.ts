@@ -1,6 +1,6 @@
-import { DEFAULT_MEMORY, DEFAULT_PERMISSIONS } from "@weave/core/browser";
+import { DEFAULT_MEMORY, DEFAULT_PERMISSIONS, DEFAULT_REVIEW_POLICY } from "@weave/core/browser";
 import type { VerificationRung } from "@weave/protocol";
-import type { Employee } from "../types";
+import type { Employee, ReviewPolicy } from "../types";
 
 export interface EmployeeFormValues {
   readonly id: string;
@@ -21,6 +21,7 @@ export interface EmployeeFormValues {
   readonly allowedEngines: string;
   readonly requiredRungs: readonly VerificationRung[];
   readonly preferredRungs: readonly VerificationRung[];
+  readonly reviewPolicy: ReviewPolicy;
   readonly isMemoryEnabled: boolean;
   readonly memoryMaxEntries: number;
   readonly memoryRecallCount: number;
@@ -50,7 +51,7 @@ export function emptyFormValues(): EmployeeFormValues {
     canUseNetwork: DEFAULT_PERMISSIONS.network.allowed,
     canCommit: DEFAULT_PERMISSIONS.git.commit,
     preferredEngines: "", isEngineListRestricted: false, allowedEngines: "",
-    requiredRungs: [], preferredRungs: [],
+    requiredRungs: [], preferredRungs: [], reviewPolicy: DEFAULT_REVIEW_POLICY,
     isMemoryEnabled: DEFAULT_MEMORY.enabled,
     memoryMaxEntries: DEFAULT_MEMORY.maxEntries,
     memoryRecallCount: DEFAULT_MEMORY.recallCount,
@@ -78,6 +79,7 @@ export function toFormValues(employee: Employee): EmployeeFormValues {
     allowedEngines: textOf(employee.engines.allowed ?? []),
     requiredRungs: employee.verification.required,
     preferredRungs: employee.verification.preferred,
+    reviewPolicy: employee.verification.review,
     isMemoryEnabled: employee.memory.enabled,
     memoryMaxEntries: employee.memory.maxEntries,
     memoryRecallCount: employee.memory.recallCount,
@@ -111,6 +113,7 @@ export function toEmployeeFields(values: EmployeeFormValues): Readonly<Record<st
     verification: {
       required: values.requiredRungs,
       preferred: values.preferredRungs.filter((rung) => !values.requiredRungs.includes(rung)),
+      review: values.reviewPolicy,
     },
     memory: { enabled: values.isMemoryEnabled, maxEntries: values.memoryMaxEntries, recallCount: values.memoryRecallCount },
   };

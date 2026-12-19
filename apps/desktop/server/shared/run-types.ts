@@ -161,6 +161,7 @@ export type RunUpdate =
   | { readonly kind: "merge"; readonly taskId: string; readonly status: MergeStatus; readonly checks: readonly string[]; readonly detail: string }
   | { readonly kind: "contract-changed"; readonly version: number; readonly requestedBy: string; readonly rerun: readonly string[] }
   | { readonly kind: "employee-assigned"; readonly taskId: string; readonly employeeId: string | null; readonly reasons: readonly string[] }
+  | { readonly kind: "employee-reviewed"; readonly taskId: string; readonly reviewerId: string; readonly outcome: "approved" | "blocked" | "unreviewed"; readonly blocking: number; readonly detail: string }
   | { readonly kind: "employee-verified"; readonly taskId: string; readonly ok: boolean; readonly verdict: "passed" | "failed" | "unverified"; readonly rungs: readonly RungResult[]; readonly detail: string }
   | { readonly kind: "replan-requested"; readonly round: number; readonly triggers: readonly RunReplanTrigger[]; readonly hiddenTriggerCount: number }
   | {

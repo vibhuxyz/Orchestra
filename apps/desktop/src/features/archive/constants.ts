@@ -11,4 +11,5 @@ export const AUTO_ARCHIVE_CHOICES: readonly { readonly value: string; readonly l
 export const UNTITLED_CHAT = "New chat";
 export const SKELETON_ROW_COUNT = 3;
 export const OFFLINE_HINT = "Open a project to load this.";
+export const ACTIVE_PROJECT_DELETE_REASON = "Switch to another project before deleting this one";
 export const ROUNDED_LIST_CLASS = "rounded-xl border border-border bg-background/40 px-4";

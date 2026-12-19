@@ -64,6 +64,13 @@ export interface AwaitedOutput {
   readonly hasArrived: boolean;
 }
 
+export interface LaneReview {
+  readonly reviewerId: string;
+  readonly outcome: "approved" | "blocked" | "unreviewed";
+  readonly blocking: number;
+  readonly detail: string;
+}
+
 export interface LaneVerification {
   readonly ok: boolean;
   readonly verdict: "passed" | "failed" | "unverified";
@@ -94,6 +101,7 @@ export interface Lane {
   readonly merge: MergeResult | null;
   readonly employee: LaneEmployee | null;
   readonly verification: LaneVerification | null;
+  readonly review: LaneReview | null;
   readonly claims: readonly string[];
   readonly blockedReason: string | null;
   readonly activity: string | null;

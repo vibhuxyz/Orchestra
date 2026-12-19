@@ -1,6 +1,6 @@
 import { VERIFICATION_RUNGS, type VerificationRung } from "@weave/protocol";
 import { isRecord, isSafeRelativeGlob, readStringList, type FieldContext } from "../../shared/index.ts";
-import { DEFAULT_MEMORY, DEFAULT_PERMISSIONS, type EmployeePermissions, type EnginePolicy, type MemoryPolicy, type VerificationPolicy } from "../model/index.ts";
+import { DEFAULT_MEMORY, DEFAULT_PERMISSIONS, DEFAULT_REVIEW_POLICY, REVIEW_POLICIES, type EmployeePermissions, type EnginePolicy, type MemoryPolicy, type ReviewPolicy, type VerificationPolicy } from "../model/index.ts";
 import { MAX_ITEM_CHARS, MAX_LIST_ITEMS } from "../model/constants.ts";
 
 const LIST_LIMITS = { maxItems: MAX_LIST_ITEMS, maxChars: MAX_ITEM_CHARS };
@@ -75,11 +75,19 @@ function readRungs(root: FieldContext, verification: FieldContext | null, key: s
   return [...new Set(rungs)];
 }
 
+function readReviewPolicy(root: FieldContext, verification: FieldContext | null): ReviewPolicy {
+  const value = verification?.record["review"];
+  if (value === undefined || value === null) return DEFAULT_REVIEW_POLICY;
+  const policy = REVIEW_POLICIES.find((candidate) => candidate === value);
+  if (!policy) root.issues.push(`${root.where}.verification.review: ${JSON.stringify(value)} must be one of ${REVIEW_POLICIES.join(", ")}`);
+  return policy ?? DEFAULT_REVIEW_POLICY;
+}
+
 export function readVerification(root: FieldContext): VerificationPolicy {
   const verification = section(root, "verification");
   const required = readRungs(root, verification, "required");
   const preferred = readRungs(root, verification, "preferred").filter((rung) => !required.includes(rung));
-  return { required, preferred };
+  return { required, preferred, review: readReviewPolicy(root, verification) };
 }
 
 export function readMemory(root: FieldContext): MemoryPolicy {

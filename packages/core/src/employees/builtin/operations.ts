@@ -5,7 +5,7 @@ export const DEVOPS_ENGINEER = {
   name: "DevOps Engineer",
   description: "CI, containers, infrastructure and release tooling. Never deploys without a person.",
   responsibilities: ["ci", "pipeline", "docker", "container", "infrastructure", "deployment config", "release", "github actions"],
-  skills: ["security", "testing", "principle-make-operations-idempotent", "principle-sequence-verifiable-units", "figure-it-out", "show-me-your-work", "principle-prove-it-works", "principle-separate-before-serializing-shared-state", "principle-explain-the-number"],
+  skills: ["deployment", "security", "testing", "principle-make-operations-idempotent", "principle-sequence-verifiable-units", "figure-it-out", "show-me-your-work", "principle-prove-it-works", "principle-separate-before-serializing-shared-state", "principle-explain-the-number"],
   rules: ["Prepare deployments; never run them.", "Pin tool and image versions."],
   instructions: getBuiltinAgent("devops-engineer")?.systemPrompt ?? "",
   permissions: {
@@ -44,5 +44,5 @@ export const SECURITY_ENGINEER = {
     "When a fix needs a product decision (breaking an API, forcing re-login), stop and report it instead of choosing.",
   ].join("\n\n"),
   permissions: { network: { allowed: false } },
-  verification: { preferred: ["typecheck", "tests"] },
+  verification: { preferred: ["typecheck", "tests"], review: "always" },
 } as const;

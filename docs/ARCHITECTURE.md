@@ -148,9 +148,11 @@ Built since MVP, one folder per feature (detail in the linked docs):
   live. `policy/` combines them into one logged decision.
 - `employees/` — the AI employee runtime ([EMPLOYEES](EMPLOYEES.md)). Config parsing (a strict
   YAML subset plus JSON), the registry with `extends`, resolver, assignment, prompt brief,
-  verification policy, memory and performance. Profiles in `agents/` supply instructions for the
-  backend, frontend, database, and devops built-ins. QA and security carry their own text.
-  `ai-engineer` and `reviewer` are profiles only. They are not desktop employees. See [PRODUCT](PRODUCT.md).
+  verification policy, code review (`review/`), memory and performance. Profiles in `agents/`
+  supply instructions for the backend, frontend, database, devops, AI engineer, and reviewer
+  built-ins. QA, security, and system designer carry their own text. The reviewer runs after a
+  task's checks as an `InspectHarvest` wrapped around employee verification
+  (`orchestrate/employee-setup.ts` `withCodeReview`). See [EMPLOYEES](EMPLOYEES.md#code-review).
 
 `planAndRun` turns the last two on with `adaptive` and `employees` options; coordination is
 always on inside the pool.
@@ -270,7 +272,7 @@ contract.changed · contract.change.rejected
 coordination.event · coordination.rejected · dependency.added · consumer.invalidated
 ownership.claimed · ownership.blocked · ownership.released
 orchestration.decided · budget.exceeded
-employee.assigned · employee.verified · employee.memory.recorded
+employee.assigned · employee.verified · employee.reviewed · employee.memory.recorded
 ```
 
 The event bus at V2.1 is exactly this reader: `Ledger.subscribe()` feeds the coordinator,
@@ -361,7 +363,7 @@ What is real today: `BLOCKED` is a pending task whose ownership claim overlaps a
 publishes every `requiredOutputs` entry, not only when it finishes. A consumer whose producer
 failed, or whose artifact was replaced after it finished, becomes `failed`
 (`consumer.invalidated`). A budget stop is `cancelled` with the budget as the reason, and a task
-whose employee fails its verification policy is `failed` before merge. `VERIFYING`,
+whose employee fails its verification policy, or whose change the Reviewer blocks, is `failed` before merge. `VERIFYING`,
 `RECOVERABLE` and `NO_CHANGE_NEEDED` per task are still not separate states.
 
 `NO_CHANGE_NEEDED` is terminal **and successful** — "the described bug does not

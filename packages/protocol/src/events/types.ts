@@ -287,6 +287,7 @@ export type WeaveEvent =
     })
   | (BaseEvent & { type: "employee.assigned"; taskId: string; employeeId: string | null; score: number; reasons: string[] })
   | (BaseEvent & { type: "employee.verified"; taskId: string; employeeId: string; ok: boolean; verdict?: "passed" | "failed" | "unverified"; rungs: { rung: VerificationRung; ok: boolean; wallMs: number }[]; detail: string })
+  | (BaseEvent & { type: "employee.reviewed"; taskId: string; employeeId: string | null; reviewerId: string; outcome: "approved" | "blocked" | "unreviewed"; findings: { severity: "blocking" | "minor"; file: string; scenario: string }[]; detail: string })
   | (BaseEvent & { type: "employee.memory.recorded"; taskId: string; employeeId: string; entries: number })
   | (BaseEvent & {
       type: "recovery.decided";

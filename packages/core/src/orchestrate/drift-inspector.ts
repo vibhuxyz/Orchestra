@@ -29,7 +29,7 @@ async function readSource(root: string, path: string, skip: (reason: string) => 
 }
 
 export function contractDriftInspector(contract: Pick<Contract, "exports" | "entryPath">, ledger: Ledger): InspectHarvest {
-  return async (task, worktreePath, files) => {
+  return async ({ task, worktreePath, files }) => {
     const skip = (reason: string) => ledger.append("error", { taskId: task.id, where: "contract-drift-check", message: `skipped ${reason}` });
     if (files.length > MAX_INSPECTED_FILES) skip(`${files.length - MAX_INSPECTED_FILES} file(s) past the first ${MAX_INSPECTED_FILES}`);
     const sources = await Promise.all(files.slice(0, MAX_INSPECTED_FILES).map((path) => readSource(worktreePath, path, skip)));

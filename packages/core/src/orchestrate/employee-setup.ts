@@ -1,9 +1,12 @@
-import type { HistoryRead } from "../adaptive/index.ts";
-import { employeeInspector, engineOrderFor, loadEmployeeRegistry, prepareEmployees, recordEmployeeMemories, renderRoster, type EmployeeRegistry, type PreparedEmployees } from "../employees/index.ts";
+import type { RunConfig } from "@weave/protocol";
+import { choosePlanningEngines, type EngineCandidate, type HistoryRead } from "../adaptive/index.ts";
+import { codeReviewInspector, employeeInspector, engineOrderFor, loadEmployeeRegistry, prepareEmployees, recordEmployeeMemories, renderRoster, type Employee, type EmployeeRegistry, type OpenReviewTurn, type PreparedEmployees, type ReviewSubject } from "../employees/index.ts";
 import type { PlannedTask } from "../planner/index.ts";
+import { enginesFor } from "../run-plan/index.ts";
 import type { InspectHarvest, PoolReport } from "../pool/index.ts";
 import type { Ledger } from "../shared/index.ts";
 import { buildSkillRegistry } from "../skills/index.ts";
+import { chainFor, engineTurn } from "./planner-turn.ts";
 import type { EmployeesOptions } from "./types.ts";
 
 export interface EmployeeContext {
@@ -41,8 +44,33 @@ export function employeeRoutes(prepared: PreparedEmployees<PlannedTask>, routeOf
   }));
 }
 
-export function withEmployeeVerification(prepared: PreparedEmployees<PlannedTask>, ledger: Ledger, next: InspectHarvest | undefined): InspectHarvest {
-  return employeeInspector({ employeesByTask: prepared.employeesByTask, ledger, ...(next ? { next } : {}) });
+export interface ReviewEngines {
+  readonly config: RunConfig | undefined;
+  readonly candidates: readonly EngineCandidate[];
+}
+
+function reviewTurnOpener(engines: ReviewEngines, ledger: Ledger): OpenReviewTurn {
+  const chain = chainFor(choosePlanningEngines(engines.candidates).reviewerId, enginesFor(engines.config));
+  return (cwd) => engineTurn({ messageTaskId: null, cwd, ledger, chain, config: engines.config });
+}
+
+export function withEmployeeVerification(prepared: PreparedEmployees<PlannedTask>, context: EmployeeContext, next: InspectHarvest | undefined): InspectHarvest {
+  const { repoRoot, weaveDir, ledger } = context;
+  return employeeInspector({ employeesByTask: prepared.employeesByTask, ledger, repoRoot, weaveDir, ...(next ? { next } : {}) });
+}
+
+export const CONTRACT_EDITOR_SUBJECT: ReviewSubject = { employeeId: null, name: "the contract editor", policy: "always" };
+
+export interface CodeReviewSetup {
+  readonly reviewer: () => Employee | null;
+  readonly subjectOf: (taskId: string) => ReviewSubject;
+  readonly engines: ReviewEngines;
+  readonly ledger: Ledger;
+}
+
+export function withCodeReview(setup: CodeReviewSetup, next: InspectHarvest | undefined): InspectHarvest {
+  const openTurn = reviewTurnOpener(setup.engines, setup.ledger);
+  return codeReviewInspector({ reviewer: setup.reviewer, subjectOf: setup.subjectOf, openTurn, ledger: setup.ledger, ...(next ? { next } : {}) });
 }
 
 export function rememberRun(prepared: PreparedEmployees<PlannedTask>, report: PoolReport, context: EmployeeContext): Promise<void> {

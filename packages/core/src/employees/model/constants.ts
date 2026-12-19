@@ -1,4 +1,4 @@
-import type { EmployeePermissions, MemoryPolicy } from "./types.ts";
+import type { EmployeePermissions, MemoryPolicy, ReviewPolicy } from "./types.ts";
 
 export const EMPLOYEE_ID_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 export const MAX_NAME_CHARS = 100;
@@ -17,3 +17,7 @@ export const DEFAULT_PERMISSIONS: EmployeePermissions = {
 };
 
 export const DEFAULT_MEMORY: MemoryPolicy = { enabled: true, maxEntries: 200, recallCount: 8 };
+
+export const REVIEW_POLICIES: readonly ReviewPolicy[] = ["always", "risky", "off"];
+export const DEFAULT_REVIEW_POLICY: ReviewPolicy = "risky";
+export const CODE_REVIEW_CAPABILITY = "code-review";

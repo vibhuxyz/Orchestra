@@ -1,6 +1,6 @@
 import { DefaultProjectGlyphIcon } from "@/features/projects/ui";
 import { SettingsRow, SettingsSection } from "@/shared/ui";
-import { ROUNDED_LIST_CLASS } from "../constants";
+import { ACTIVE_PROJECT_DELETE_REASON, ROUNDED_LIST_CLASS } from "../constants";
 import { formatArchivedDate } from "../lib";
 import type { ArchiveProject } from "../types";
 import { ArchiveRowActions } from "./ArchiveRowActions";
@@ -34,7 +34,7 @@ export function ArchivedProjectsSection({ projects, activeDir, onRestore, onDele
               label={project.name}
               onRestore={() => onRestore(project.dir)}
               onDelete={() => onDelete(project)}
-              deleteBlockedReason={project.dir === activeDir ? "Switch to another project before deleting this one" : undefined}
+              deleteBlockedReason={project.dir === activeDir ? ACTIVE_PROJECT_DELETE_REASON : undefined}
             />
           }
         />

@@ -7,6 +7,7 @@ Tier and phase documents are history. They record what each version was meant to
 | Doc | What it is |
 |---|---|
 | [PRODUCT](PRODUCT.md) | Current product behavior |
+| [LANDING](LANDING.md) | Landing page development, download setup, and publishing |
 | [AGENT_MENTION_FLOW](AGENT_MENTION_FLOW.md) | How `@` and the system prompt work now |
 | [EMPLOYEES](EMPLOYEES.md) | Employee file format and what a team run does with one |
 | [ARCHITECTURE](ARCHITECTURE.md) | Packages, ledger, and process map |

@@ -97,7 +97,9 @@ async function harvestShared(task: TaskContract, ctx: PoolContext, before: Set<s
   ctx.ledger.append("worktree.harvested", { taskId: task.id, commit: snapshot.value.commit, files: [...snapshot.value.files] });
   const recorded = { harvest: snapshot.value, branch: snapshot.value.commit === null ? null : branch };
   if (unclaimed.length > 0) return { ...recorded, problem: describeViolations(scopeViolations(unclaimed, task)) };
-  const inspected = ctx.inspectHarvest ? await ctx.inspectHarvest(task, ctx.repoRoot, snapshot.value.files) : null;
+  const inspected = ctx.inspectHarvest
+    ? await ctx.inspectHarvest({ task, worktreePath: ctx.repoRoot, files: snapshot.value.files, baseCommit: ctx.sharedBase, commit: snapshot.value.commit })
+    : null;
   return { ...recorded, problem: inspected };
 }
 
@@ -108,7 +110,9 @@ async function harvestIsolated(task: TaskContract, worktree: Worktree, ctx: Pool
   const files = harvested.value.files;
   const violations = scopeViolations(files, task);
   if (violations.length > 0) return { harvest: harvested.value, branch: worktree.branch, problem: describeViolations(violations) };
-  const inspected = ctx.inspectHarvest ? await ctx.inspectHarvest(task, worktree.path, files) : null;
+  const inspected = ctx.inspectHarvest
+    ? await ctx.inspectHarvest({ task, worktreePath: worktree.path, files, baseCommit: worktree.baseCommit, commit: harvested.value.commit })
+    : null;
   return { harvest: harvested.value, branch: worktree.branch, problem: inspected };
 }
 

@@ -10,6 +10,10 @@ export function planProgressOf(entries: readonly PlanItem[]): PlanProgress | nul
   return { done: entries.filter((entry) => entry.status === "completed").length, total: entries.length };
 }
 
+export function unfinishedPlanEntries(entries: readonly PlanItem[]): readonly PlanItem[] {
+  return entries.every((entry) => entry.status === "completed") ? [] : entries;
+}
+
 export function planSignatureOf(entries: readonly PlanItem[]): string {
   return entries.map((entry) => entry.content).join("\n");
 }

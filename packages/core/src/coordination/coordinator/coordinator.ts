@@ -6,6 +6,7 @@ import { ArtifactStore, DependencyGraph, artifactKey, invalidatedConsumers, stal
 import type { EmployeeSubmission } from "../employee/index.ts";
 import { Mailboxes, recipientsFor, type InboxBatch } from "../mailbox/index.ts";
 import { OwnershipRegistry, claimsForTask, describeResource } from "../ownership/index.ts";
+import { RetargetListeners } from "../retarget/index.ts";
 import { buildEvent } from "./envelope.ts";
 import { decideExpansion } from "./expand-scope.ts";
 import { latestByOutput } from "./artifact-index.ts";
@@ -36,6 +37,7 @@ export class Coordinator {
   private readonly blockedTasks = new Set<string>();
   private openNeeds: readonly OpenNeed[] = [];
   private readonly expanded: ExpandedScope[] = [];
+  private readonly retargets = new RetargetListeners();
   private seq = 0;
   private wake: { promise: Promise<void>; resolve: () => void } = Coordinator.waiter();
 
@@ -79,6 +81,8 @@ export class Coordinator {
       drain: () => this.drain(taskId),
       awaited: () => this.graph.dependentsOf(taskId),
       published: () => this.artifacts.outputsByProducer().get(taskId) ?? new Set(),
+      contract: () => this.graph.current().find((task) => task.id === taskId),
+      onRetarget: (listener) => this.retargets.add(taskId, listener),
     };
   }
 
@@ -277,6 +281,7 @@ export class Coordinator {
     const task = this.graph.current().find((candidate) => candidate.id === taskId);
     if (task) this.recordClaim(taskId, this.ownership.claim(taskId, claimsForTask(task)));
     this.notifyChange();
+    this.retargets.notify(taskId);
     return true;
   }
 
@@ -286,6 +291,7 @@ export class Coordinator {
     const task = this.graph.current().find((candidate) => candidate.id === taskId);
     if (task) this.recordClaim(taskId, this.ownership.claim(taskId, claimsForTask(task)));
     this.notifyChange();
+    this.retargets.notify(taskId);
     return { ok: true };
   }
 

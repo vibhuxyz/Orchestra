@@ -10,6 +10,7 @@ import type { Ledger, TasksStore, NormalizedPlugin } from "@weave/core";
 import type { ProjectChats, SkillSelector } from "../chat/index.ts";
 import type { DecisionLog } from "../decisions/index.ts";
 import { errorMessage } from "../shared/index.ts";
+import { appendStoppedAgentsNote, watchBackgroundAgents } from "./background-agents/index.ts";
 import { continuationBlocks, continuationNotice } from "./continuation/index.ts";
 import { promptUntilAnswer, watchUnfinished } from "./continue-unfinished.ts";
 import { createRecoveryContext, persistRecoveryDecision } from "./recovery-helper.ts";
@@ -149,6 +150,7 @@ export async function handlePrompt({
     send({ type: "error", message: "The agent opened a weave-handoff block and never closed it, so no workers were added. This chat keeps the work." });
   };
   const unfinished = watchUnfinished(ledger, CHAT_TASK_ID);
+  const backgroundAgents = watchBackgroundAgents(ledger, CHAT_TASK_ID);
   const turnLog = startTurnLog({ ledger, taskId: CHAT_TASK_ID, projectDir, userText: text, chats,
     engineId: sessionMgr.currentEngineId, engineSessionId: sessionMgr.supervisor.current.sessionId,
     threadId: () => sessionMgr.threadId, onError: (message) => send({ type: "error", message }) });
@@ -197,6 +199,7 @@ export async function handlePrompt({
         }).then(() => {}),
     });
     const { stopReason, usage } = finished.result;
+    if (stopReason === "cancelled") sessionMgr.pendingPreamble = appendStoppedAgentsNote(sessionMgr.pendingPreamble, backgroundAgents.launched());
     watch?.close();
     if (finished.stillUnfinished) {
       await persistRecoveryDecision(recCtx, {
@@ -219,7 +222,7 @@ export async function handlePrompt({
     }
 
     send({ type: "turn-end", stopReason, usage });
-    const nudgeNotice = continuationNotice(finished.continuations, sessionMgr.currentEngineId);
+    const nudgeNotice = continuationNotice(finished.idleContinuations, sessionMgr.currentEngineId);
     if (nudgeNotice !== null) send({ type: "error", message: nudgeNotice });
     compaction.recordTurnCompleted(supervisor.current.sessionId);
 
@@ -256,6 +259,7 @@ export async function handlePrompt({
     turnLog.finish("error");
   } finally {
     unfinished.close();
+    backgroundAgents.close();
     turnLog.close();
     stopHandoffListen?.();
     if (canHandOff) teamEstimates.allowHandoff(false);

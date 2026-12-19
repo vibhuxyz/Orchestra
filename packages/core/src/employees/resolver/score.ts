@@ -1,5 +1,5 @@
 import { wordsOf } from "../../context/index.ts";
-import type { Employee } from "../model/index.ts";
+import { CODE_REVIEW_CAPABILITY, type Employee } from "../model/index.ts";
 import type { AssignableTask, Candidate, EmployeePerformance, ResolveOptions } from "./types.ts";
 import { isUnrestricted, isWriteCovered } from "./write-scope.ts";
 
@@ -27,6 +27,7 @@ function blockersFor(employee: Employee, task: AssignableTask, options: ResolveO
   const allowed = employee.engines.allowed;
   const hasEngine = allowed === null || options.configuredEngines.some((engineId) => allowed.includes(engineId));
   return [
+    ...(employee.capabilities.includes(CODE_REVIEW_CAPABILITY) ? ["reviews finished work and never builds"] : []),
     ...(outside.length > 0 ? [`may not write ${outside.join(", ")}`] : []),
     ...(hasEngine ? [] : [`none of its allowed engines (${allowed?.join(", ")}) is configured`]),
   ];

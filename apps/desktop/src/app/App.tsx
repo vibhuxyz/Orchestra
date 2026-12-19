@@ -41,7 +41,7 @@ const INSPECTOR_MAX_WIDTH = 720;
 const CONTEXT_PANEL_WIDTH = 288;
 
 const CHAT_COLUMN_WIDTH = "mx-auto w-full max-w-3xl";
-import { collectTasks, planProgressOf, planSignatureOf, StreamedTurn, StreamStatusLine, TasksPanel } from "@/agent/components";
+import { collectTasks, planProgressOf, planSignatureOf, StreamedTurn, StreamStatusLine, TasksPanel, unfinishedPlanEntries } from "@/agent/components";
 import { InspectorPanel } from "./components";
 import type { DiffSource } from "@/features/diff-viewer";
 import type { BlockAction } from "@/agent/normalize";
@@ -618,7 +618,7 @@ export function App() {
       : diffPanelOpen && diffTurnId !== null
         ? (pickedSource ?? { kind: "turn", turnId: diffTurnId })
         : null;
-  const planEntries = useMemo(() => latestPlanEntries(turns), [turns]);
+  const planEntries = useMemo(() => unfinishedPlanEntries(latestPlanEntries(turns)), [turns]);
   const planSignature = planSignatureOf(planEntries);
   const planProgress = planProgressOf(planEntries);
   const [closedPlanSignature, setClosedPlanSignature] = useState<string | null>(null);

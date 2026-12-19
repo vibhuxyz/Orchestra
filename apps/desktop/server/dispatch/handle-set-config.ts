@@ -30,6 +30,7 @@ export function handleSetConfig({ sessionMgr, compaction, configId, value, send 
     .setConfigOption(configId, value)
     .then(() => {
       if (isModelOption(session.configOptions, configId)) compaction.invalidateContext(session.sessionId);
+      sessionMgr.chosenConfig.record(session.sessionId, configId, value);
       send({ type: "config-changed", configId, value });
     })
     .catch((error: unknown) => {

@@ -1,19 +1,28 @@
-import { applyConfigOptions, promptBlocks, setAwakeTimeout, type AwakeTimeout, type PromptBlock, type PromptImage } from "@weave/agent";
-import type { RunConfig, Usage } from "@weave/protocol";
+import { applyConfigOptions, configWritesFor, promptBlocks, setAwakeTimeout, type AwakeTimeout, type PromptBlock, type PromptImage } from "@weave/agent";
+import type { RunConfig, SessionConfigOption, TaskComplexity, Usage } from "@weave/protocol";
 import { agentConfigFrom } from "@weave/protocol";
 import type { RunTaskTracker } from "./sink.ts";
 import type { RunTaskContext, Session } from "./types.ts";
+
+const EFFORT_BY_COMPLEXITY = { low: "low", medium: "medium", high: "high" } as const satisfies Record<TaskComplexity, string>;
+const DEFAULT_TASK_COMPLEXITY: TaskComplexity = "medium";
+
+function effortForTask(complexity: TaskComplexity | undefined, advertised: readonly SessionConfigOption[]): Record<string, string> {
+  if (advertised.length === 0) return {};
+  return { effort: EFFORT_BY_COMPLEXITY[complexity ?? DEFAULT_TASK_COMPLEXITY] };
+}
 
 export async function applyWantedConfigOptions(
   ctx: RunTaskContext,
   session: Session,
   config: RunConfig | undefined,
 ): Promise<void> {
-  const wanted = config ? agentConfigFrom(config) : {};
-  if (Object.keys(wanted).length === 0) return;
+  const wanted = { ...effortForTask(ctx.task.complexity, session.configOptions), ...(config ? agentConfigFrom(config) : {}) };
+  const writes = configWritesFor(wanted, session.configOptions);
+  if (Object.keys(writes).length === 0) return;
   const { refused } = await applyConfigOptions(
     (configId, value) => session.setConfigOption(configId, value),
-    wanted,
+    writes,
   );
   for (const [configId, message] of Object.entries(refused)) {
     ctx.emit(

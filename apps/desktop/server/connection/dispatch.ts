@@ -1,4 +1,4 @@
-import { installedEngines, readSelectValues } from "@weave/agent";
+import { installedEngines } from "@weave/agent";
 import { readGitStatus } from "@weave/core";
 import { readAttachment, readTextFile, searchProjectFiles } from "../project/index.ts";
 import { handleStartAuth, toAuthInputLine } from "../auth/index.ts";
@@ -71,7 +71,7 @@ export function handleClientMessage(
     projectDir,
     engineId: sessionMgr.currentEngineId,
     fallbackEngineIds: installedEngines().map((engine) => engine.id),
-    configOptions: readSelectValues(sessionMgr.supervisor?.current.configOptions ?? []),
+    configOptions: sessionMgr.chosenConfig.valuesFor(sessionMgr.supervisor?.current.sessionId ?? null),
     runKey: uuidV7(Date.now()),
   });
   const runSender = (request: string) => sendWithRunTurnLog({ sessionMgr, chats, send, sendChats }, request);

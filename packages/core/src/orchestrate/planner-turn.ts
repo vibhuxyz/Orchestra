@@ -1,4 +1,4 @@
-import { applyConfigOptions, blocksForSessionPrompt, openSession, replyWithoutTools, type PromptImage } from "@weave/agent";
+import { applyConfigOptions, blocksForSessionPrompt, configWritesFor, openSession, replyWithoutTools, type PromptImage } from "@weave/agent";
 import { agentConfigFrom, type RunConfig } from "@weave/protocol";
 import { COORDINATOR_TURN_ID, PLANNER_WORKTREE_ID } from "../run-plan/index.ts";
 import type { Ledger } from "../shared/index.ts";
@@ -20,8 +20,8 @@ export interface PlannerWorkspaceInput {
   readonly images?: readonly PromptImage[];
 }
 
-interface EngineTurnInput {
-  readonly messageTaskId?: string;
+export interface EngineTurnInput {
+  readonly messageTaskId?: string | null;
   readonly cwd: string;
   readonly ledger: Ledger;
   readonly chain: EngineChain;
@@ -29,22 +29,23 @@ interface EngineTurnInput {
   readonly images?: readonly PromptImage[];
 }
 
-function chainFor(first: string | undefined, all: readonly string[] | undefined): EngineChain {
+export function chainFor(first: string | undefined, all: readonly string[] | undefined): EngineChain {
   const rest = (all ?? []).filter((id) => id !== first);
   return first === undefined && rest.length === 0 ? [undefined] : [first, ...rest];
 }
 
 async function applyChosenOptions(session: Awaited<ReturnType<typeof openSession>>, config: RunConfig | undefined, ledger: Ledger): Promise<void> {
   const wanted = { ...(config ? agentConfigFrom(config) : {}), effort: "low" };
-  const { refused } = await applyConfigOptions((configId, value) => session.setConfigOption(configId, value), wanted);
+  const writes = configWritesFor(wanted, session.configOptions);
+  const { refused } = await applyConfigOptions((configId, value) => session.setConfigOption(configId, value), writes);
   for (const [configId, message] of Object.entries(refused)) {
     ledger.append("error", { taskId: PLANNER_WORKTREE_ID, where: `setConfigOption(${configId})`, message });
   }
 }
 
-function engineTurn(input: EngineTurnInput): { run: TurnRunner; close: () => void } {
+export function engineTurn(input: EngineTurnInput): { run: TurnRunner; close: () => void } {
   const { cwd, ledger, chain, config, images } = input;
-  const messageTaskId = input.messageTaskId ?? PLANNER_WORKTREE_ID;
+  const messageTaskId = input.messageTaskId === undefined ? PLANNER_WORKTREE_ID : input.messageTaskId;
   const parts: string[] = [];
   const thoughtParts: string[] = [];
   let sessionPromise: Promise<Awaited<ReturnType<typeof openSession>>> | null = null;
@@ -58,7 +59,7 @@ function engineTurn(input: EngineTurnInput): { run: TurnRunner; close: () => voi
       task: { id: PLANNER_WORKTREE_ID, prompt: "", cwd },
       sink: {
         onUpdate: (update) => {
-          ledger.append("agent.message", { taskId: messageTaskId, update });
+          if (messageTaskId !== null) ledger.append("agent.message", { taskId: messageTaskId, update });
           if (update.sessionUpdate === "agent_message_chunk" && update.content.type === "text") parts.push(update.content.text);
           if (update.sessionUpdate === "agent_thought_chunk" && update.content.type === "text") thoughtParts.push(update.content.text);
         },

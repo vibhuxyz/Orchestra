@@ -19,6 +19,11 @@ bun weave eval --fixtures packages/eval/fixtures/tasks.json
 `bun dev` frees ports 5180/8137 first, then starts Tauri — which starts Vite,
 which starts the Rust shell, which spawns the Node ACP server and the agent.
 
+The landing page runs separately with `bun run landing` at
+`http://localhost:3128`. Run `bun run build:landing` to build it for production.
+See [the landing page guide](docs/LANDING.md) for its stack, download setup,
+and publishing notes.
+
 > **Naming.** Packages are `@weave/*`, the CLI is `weave`, runtime output is
 > `.weave/`. The rename (V1.1 item) is done in the orchestrator; the desktop
 > app's own branding (logo, locale copy, Tauri bundle id) is a separate,
@@ -49,7 +54,7 @@ a product someone could run, not a half-built version of the next.
 | **[MVP](docs/MVP.md)** | worktrees · pool · scheduler · integrator · planner · blueprint · contracts · lanes UI | built; lanes UI not run live |
 | **[V2](docs/V2.md)** | ownership · event bus · dynamic deps · context model · impact · dashboard | built except the dashboard |
 | **[V3](docs/V3.md)** | routing · budgets · adaptive scale · supervisor · checkpoints · sandboxing | V3.1 built; rest not started |
-| **[Employees](docs/EMPLOYEES.md)** | configurable AI employees: registry · assignment · permissions · verification policy · memory | built, opt-in |
+| **[Employees](docs/EMPLOYEES.md)** | configurable AI employees: registry · assignment · permissions · verification policy · code review · memory | built, opt-in |
 | **[V4](docs/V4.md)** | remote workers · leases · fencing · Postgres · Redis · multi-user | gated |
 
 **Two gates can send the plan backwards.** End of V1: does the matrix report per

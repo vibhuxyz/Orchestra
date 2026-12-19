@@ -9,6 +9,8 @@
   "packageManager": "bun@1.4.2",
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "landing": "bun run --filter @weave/landing dev",
+    "build:landing": "bun run --filter @weave/landing build",
     "dev:web": "bun run --filter desktop dev",
     "dev:server": "bun run --filter desktop server",
     "tauri": "bun run --filter desktop tauri",

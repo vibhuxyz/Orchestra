@@ -1,6 +1,6 @@
 import { useEmployeeListing } from "@/features/employees";
 import { cn } from "@/shared/lib";
-import type { AwaitedOutput, Lane, LaneEmployee, MergeResult } from "../types";
+import type { AwaitedOutput, Lane, LaneEmployee, LaneReview, MergeResult } from "../types";
 
 const WORKING: ReadonlySet<Lane["status"]> = new Set(["waiting", "running"]);
 
@@ -9,6 +9,27 @@ const VERDICT_CLASS = {
   failed: "text-agent-critical-fg",
   unverified: "text-agent-warn",
 } as const satisfies Record<"passed" | "failed" | "unverified", string>;
+
+const REVIEW_CLASS = {
+  approved: "text-agent-success",
+  blocked: "text-agent-critical-fg",
+  unreviewed: "text-agent-warn",
+} as const satisfies Record<LaneReview["outcome"], string>;
+
+function reviewText(review: LaneReview): string {
+  switch (review.outcome) {
+    case "approved":
+      return `review approved by ${review.reviewerId}`;
+    case "blocked":
+      return `review blocked by ${review.reviewerId}: ${review.blocking} blocking finding${review.blocking === 1 ? "" : "s"}`;
+    case "unreviewed":
+      return "not reviewed: the reviewer could not answer";
+    default: {
+      const unreachable: never = review.outcome;
+      return unreachable;
+    }
+  }
+}
 
 function awaitedText(entry: AwaitedOutput): string {
   const from = entry.producer ? ` from ${entry.producer}` : "";
@@ -91,6 +112,7 @@ export function LaneWorkforce({ lane }: { readonly lane: Lane }) {
             : `checks ${verification.verdict}: ${verification.rungs.map((rung) => `${rung.rung} ${rung.ok ? "ok" : "failed"}`).join(", ")}`}
         </span>
       )}
+      {lane.review && <span className={cn("truncate text-[11px]", REVIEW_CLASS[lane.review.outcome])} title={lane.review.detail}>{reviewText(lane.review)}</span>}
       {lane.merge && <MergeLine merge={lane.merge} />}
       {notes.length > 0 && (
         <ul className="flex flex-col gap-0.5 text-[11px]">

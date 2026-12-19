@@ -6,7 +6,7 @@ export const MAX_EMPLOYEE_BRIEF_BYTES = 8_000;
 const MAX_INSTRUCTIONS_BYTES = 4_000;
 const EMPLOYEE_TAG = "employee";
 const INSTRUCTIONS_TAG = "employee-instructions";
-const FILE_SIZE_RULE = /250 lines per file|Functions under 40 lines/;
+const FILE_SIZE_RULE = /250 lines per file|Functions under 40 lines|more than 8 source files/;
 
 function withoutFileSizeRules(text: string): string {
   return text.split(/\r?\n/).filter((line) => !FILE_SIZE_RULE.test(line)).join("\n");

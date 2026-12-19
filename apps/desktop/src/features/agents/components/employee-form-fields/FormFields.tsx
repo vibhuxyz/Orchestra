@@ -1,6 +1,7 @@
+import { REVIEW_POLICIES } from "@weave/core/browser";
 import { useId } from "react";
 import { Controller, type Control, type RegisterOptions, type UseFormRegister } from "react-hook-form";
-import type { EmployeeFormValues } from "@/features/employees";
+import type { EmployeeFormValues, ReviewPolicy } from "@/features/employees";
 import { FIELD, LABEL } from "@/features/projects/components";
 import { cn } from "@/shared/lib";
 import { Switch } from "@/shared/ui";
@@ -34,6 +35,30 @@ export function TextField({ register, name, label, hint, placeholder, rows, isRe
         <p id={described} className={cn("text-xs", error ? "text-destructive" : "text-muted-foreground")}>{error ?? hint}</p>
       )}
     </div>
+  );
+}
+
+const REVIEW_POLICY_LABELS = {
+  always: "Every change",
+  risky: "Only risky changes (auth, migrations, CI, or many files)",
+  off: "Never",
+} as const satisfies Record<ReviewPolicy, string>;
+
+export function ReviewPolicyField({ control }: { readonly control: Control<EmployeeFormValues> }) {
+  const id = useId();
+  return (
+    <Controller
+      control={control}
+      name="reviewPolicy"
+      render={({ field }) => (
+        <div className="space-y-2">
+          <label htmlFor={id} className={LABEL}>Code review by the reviewer</label>
+          <select id={id} value={field.value} onChange={(event) => field.onChange(REVIEW_POLICIES.find((policy) => policy === event.target.value) ?? field.value)} className={cn(FIELD, "h-11")}>
+            {REVIEW_POLICIES.map((policy) => <option key={policy} value={policy}>{REVIEW_POLICY_LABELS[policy]}</option>)}
+          </select>
+        </div>
+      )}
+    />
   );
 }
 

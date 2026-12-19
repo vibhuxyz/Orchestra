@@ -11,5 +11,7 @@ export const BUILTIN_TRIGGERS: Readonly<Record<string, SkillTriggers>> = {
   security: { keywords: ["auth", "login", "password", "token", "secret", "permission", "security", "session", "csrf", "encrypt"] },
   testing: { layers: ["test"], keywords: ["test", "testing", "spec", "coverage", "flaky", "assert"] },
   node: { frameworks: SERVER_FRAMEWORKS, packages: ["@types/node", "tsx", "ts-node"], keywords: ["node", "server", "process", "stream", "cli", "worker"] },
+  "system-design": { layers: ["contract"], keywords: ["architecture", "design", "boundary", "contract", "scalability", "adr"] },
+  deployment: { keywords: ["deploy", "deployment", "release", "rollback", "docker", "ci", "pipeline"] },
   postgres: { refines: "database", frameworks: ["PostgreSQL"], packages: ["pg", "postgres", "@neondatabase/serverless", "kysely"], keywords: ["postgres", "postgresql", "psql", "transaction", "index"] },
 };

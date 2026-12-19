@@ -8,13 +8,14 @@ export function engineAttemptRunner(
   policy: PermissionPolicy | undefined,
   images?: readonly PromptImage[],
 ): AttemptRunner {
-  return async ({ engineId, task, ledger, signal }) => {
+  return async ({ engineId, task, ledger, signal, resumeSessionId }) => {
     const outcome = await runTask({
       task,
       config: { ...config, engine: engineId },
       policy,
       ledger,
       signal,
+      resumeSessionId: resumeSessionId ?? null,
       ...(images?.length ? { images } : {}),
     });
     const status = outcome.result.status === "ok" || outcome.result.status === "cancelled" ? outcome.result.status : "failed";
@@ -25,6 +26,7 @@ export function engineAttemptRunner(
       contextUsed: outcome.contextUsed ?? null,
       contextSize: outcome.contextSize ?? null,
       finalMessage: outcome.finalMessage,
+      sessionId: outcome.sessionId,
     };
   };
 }

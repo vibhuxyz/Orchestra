@@ -1,7 +1,7 @@
 import { useWatch } from "react-hook-form";
 import { CAPABILITY_CHOICES, CountSelect, EngineSelect, MEMORY_ENTRY_PRESETS, MEMORY_RECALL_PRESETS, MultiSelect } from "../employee-choices";
 import { MAX_MEMORY_ENTRIES, MAX_RECALL_COUNT } from "./constants";
-import { FlagField } from "./FormFields";
+import { FlagField, ReviewPolicyField } from "./FormFields";
 import { RungPicker } from "./RungPicker";
 import type { FieldGroupProps } from "./types";
 
@@ -21,6 +21,7 @@ export function PolicyFields({ control }: FieldGroupProps) {
         <legend className="mb-3 text-sm text-foreground">Verification before merge</legend>
         <RungPicker control={control} name="requiredRungs" label="Must pass" />
         <RungPicker control={control} name="preferredRungs" label="Must pass when the project has them" />
+        <ReviewPolicyField control={control} />
       </fieldset>
       <fieldset className="space-y-5">
         <legend className="mb-3 text-sm text-foreground">Memory</legend>

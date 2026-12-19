@@ -77,6 +77,20 @@ function milestoneLines(task: ContextSources["task"]): readonly string[] {
   ];
 }
 
+const SIZE_CAP_RULE = /250 lines per file|Functions under 40 lines|more than 8 source files/;
+
+function withoutSizeCapRules(text: string): string {
+  return text.split(/\r?\n/).filter((line) => !SIZE_CAP_RULE.test(line)).join("\n");
+}
+
+function rulesSection(rules: ContextSources["rules"]): RenderedSection {
+  const bodies = rules.flatMap((rule) => {
+    const body = withoutSizeCapRules(rule.body).trim();
+    return body.length === 0 ? [] : [`## ${rule.name} (${rule.sourcePath})\n${body}`];
+  });
+  return { name: "rules", ...wrapEntries("project-rules", bodies, SECTION_BUDGETS.rules) };
+}
+
 function verificationLine(task: ContextSources["task"]): readonly string[] {
   if (task.verify) return [`Your work must pass ${task.verifyRung ?? "verification"}: run ${task.verify} before you finish.`];
   return task.verifyRung ? [`Your work must pass ${task.verifyRung} before it can merge.`] : [];
@@ -132,14 +146,14 @@ export function renderWorkerContext(sources: ContextSources): WorkerContext {
   const { answer } = sources;
   const { chosen: skills, unknown: unknownSkills } = selectSkills({ model: sources.model, answer, registry: sources.skills, text: sources.task.goal, allowedPaths: sources.task.allowedPaths, requested: sources.task.skills });
   const code = wrapEntries("code-excerpts", sources.snippets.map((snippet) => `### ${snippet.path}:${snippet.startLine} (${snippet.symbol})\n\`\`\`\n${snippet.text}\n\`\`\``), SECTION_BUDGETS.code);
-  const rules = wrapEntries("project-rules", sources.rules.map((rule) => `## ${rule.name} (${rule.sourcePath})\n${rule.body}`), SECTION_BUDGETS.rules);
+  const rules = rulesSection(sources.rules);
   const project = renderProjectContext(answer, SECTION_BUDGETS.project - 200);
   const skillsText = renderSkills(skills, SECTION_BUDGETS.skills);
   const goal = keepHeadAndTail(sources.task.goal, MAX_TASK_BYTES);
   const candidates: readonly RenderedSection[] = [
     { name: "project", text: project, isCut: project.includes("more lines cut") },
     { name: "code", ...code },
-    { name: "rules", ...rules },
+    rules,
     { name: "skills", text: skillsText, isCut: skillsText.includes("more skills left out") },
     stateSection(sources),
     taskSection(sources, goal),

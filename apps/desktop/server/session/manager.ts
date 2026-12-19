@@ -13,6 +13,7 @@ import {
 } from "@weave/protocol";
 import { resolveEngineFallbackMethods } from "../auth/index.ts";
 import { resumeTarget } from "../thread/index.ts";
+import { ChosenConfig } from "./chosen-config.ts";
 import { createSupervisorOptions } from "./supervisor-options.ts";
 import { handOffThread, openThreadSession, prepareThreadReplay, switchEngineSession } from "./thread-binding.ts";
 import type { SessionContext } from "./types.ts";
@@ -27,6 +28,7 @@ export class DesktopSessionManager {
   taskCreated = false;
   taskGoal = "";
   cancelRequested = false;
+  readonly chosenConfig = new ChosenConfig();
   private readonly ctx: SessionContext;
 
   constructor(initialEngineId: string, ctx: SessionContext) {
